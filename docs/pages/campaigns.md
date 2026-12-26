@@ -9,7 +9,7 @@ This section explains how to build a campaign of simulations. Hence, it details 
 With the interactive console:
  
 ```shell-session
-user@host:rpl-attacks>> make_all sample-attacks
+user@host:rpl-attacks>> prepare test-campaign
 ```
 
 Or from the command line:
@@ -18,7 +18,7 @@ Or from the command line:
 rpl-attacks$ python3 main.py prepare test-campaign
 ```
 
-When generating the campaign JSON, the framework will fill the docstrings at the beginning of the file with some useful information about available items, namely:
+This creates `test-campaign.json` in your experiments folder. It starts with a comment listing the available items, namely:
 
 - Building-blocks
 - Root mote types (the C files prefixed with `root-` in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`)
@@ -34,10 +34,6 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 {
  "BASE": {
    "simulation": { 
-     "[field]": [value],
-     ...
-   },
-   "malicious": {
      "[field]": [value],
      ...
    }
@@ -56,17 +52,19 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 }
 ```
 
-**BASE**: (mandatory)
+Comments (`//` and `/* */`) are allowed. All the fields are optional.
+
+**BASE**: the network and the parameters shared by all the experiments
  
 > **simulation**
 >
 >  **Field** | **Value**
 >  --- | ---
 >  `title` | string
->  `goal` | string
->  `notes` | string
+>  `goal` | string [default: empty]
+>  `notes` | string [default: empty]
 >
->> Inside the simulation file (.CSC), the text in the SimulationNotes plugin will be generated with the following layout:
+>> In Cooja, the *Notes* window shows these with the following layout:
 >>
 >> `Goal: [goal]`
 >> 
@@ -74,47 +72,52 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 >
 >  **Field** | **Value**
 >  --- | ---
->  `number-motes` | non-null positive integer (this is the number of non-root motes)
->  `target` | `z1` or `sky`, that is, the platforms that Cooja can emulate
->  `duration` | non-null positive integer, duration in seconds
->  `debug` | boolean, for printing debug messages of the RPL library (not available with `sky` because of its limited ROM)
->  `repeat` | non-null positive integer, number of simulation repetitions [NOT IMPLEMENTED YET]
->  `root` | string amongst the suffixes (that is, excluding `root-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
->  `sensor` | string amongst the suffixes (that is, excluding `sensor-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
->  `minimum-distance-from-root` | non-null positive integer determining the minimal distance *of the malicious motes* from the root
->  `transmission-range` | positive integer greater than or equal to `minimum-distance-from-root`
->  `interference-range` | positive integer greater than or equal to `transmission-range`
->  `area-square-side` | positive integer greater than or equal to `sqrt(2) * minimum-distance-from-root
->  `wsn-generation-algorithm` | string indicating the WSN topology generation algorithm to be used
+>  `number-motes` | positive integer, number of sensors, that is, without the root and the malicious motes [default: 10]
+>  `target` | `z1` or `sky`, that is, the platforms that Cooja can emulate [default: `z1`]
+>  `duration` | positive integer, duration in seconds [default: 600]
+>  `debug` | boolean, for printing debug messages of the RPL library (not available with `sky` because of its limited ROM) [default: `true`]
+>  `repeat` | not implemented yet
+>  `root` | name of the root mote type, that is, of a C file without its `root-` prefix [default: `dummy`]
+>  `sensor` | name of the sensor mote type, that is, of a C file without its `sensor-` prefix [default: `dummy`]
+>  `minimum-distance-from-root` | positive number, minimum distance of the other motes from the root [default: 20]
+>  `transmission-range` | number greater than `minimum-distance-from-root` [default: 50]
+>  `interference-range` | positive number [default: twice the `transmission-range`]
+>  `area-square-side` | number greater than or equal to `sqrt(2) * minimum-distance-from-root` [default: 200]
+>  `wsn-generation-algorithm` | `quadrants` (random positions in rings around the root) or `grid` [default: `quadrants`]
 
-> **malicious**: **NOT** present in **BASE**
->   (the experiments start after the **BASE** definition)
+> There is no **malicious** section in this block ; it would be ignored.
 
 
-**[experiment]**: (mandatory)
+**[experiment]**: one block per experiment, with its name
  
 > **simulation**
 >
->> Here, the same parameters as for **simulation** in **BASE** can be entered. They override these of the **BASE** block.
+>> Here, the same parameters as for **simulation** in **BASE** can be entered. They override those of the **BASE** block, but the positions of the root and the sensors remain the same.
 
 > **malicious**
 > 
 >  **Field** | **Value**
 >  --- | ---
->  `target` | `z1` or `sky`, that is, the platforms that Cooja can emulate
->  `type` | string amongst the suffixes (that is, excluding `malicious-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
->  `building-blocks` | list of strings amongst the blocks defined in `[FRAMEWORK_FOLDER]/templates/building-blocks.json`
->  `external-library` | the path to a user-defined RPL library
+>  `target` | `z1` or `sky` ; this can be different from the platform of the other motes [default: same as these]
+>  `type` | name of the malicious mote type, that is, of a C file without its `malicious-` prefix [default: `sensor`]
+>  `building-blocks` | list of [building blocks](building-blocks.md), from `[FRAMEWORK_FOLDER]/templates/building-blocks.json` [default: none]
+>  `external-library` | path to a [modified copy](building-blocks.md#using-another-rpl-library) of the RPL library [default: none]
 >  `number-malicious-motes` | positive integer, not greater than `number-motes` [default: 1]
->
->> This means that the malicious mote can be compiled with a platform different than the rest of the WSN.
 >
 >> With several malicious motes, all of them have the same type, platform and building blocks. The sensors are divided in as many groups according to their direction from the root, and each malicious mote is placed in the middle of its group. Use the `cooja` command for moving them. In a campaign with a **BASE** block, experiments with a different number of malicious motes still share the positions of the root and the sensors, so that their results can be compared.
 
 
 **With a specific topology for each simulation**
  
-Same as for the structure with **BASE**, except that this block is not present and each experiment holds a **simulation** section with the same available parameters (if this section is not mentioned, default parameters are use
+Leave the **BASE** block out. Each experiment then has its own **simulation** section, with the same fields, and its own random network.
+
+**3. Make and run the campaign**
+
+```shell-session
+user@host:rpl-attacks>> make_all test-campaign
+user@host:rpl-attacks>> wait
+user@host:rpl-attacks>> run_all test-campaign
+```
 
 -----
 
@@ -154,10 +157,67 @@ Each message of a mote must be unique, e.g. with a sequence number. The latency 
 
 ## Examples
 
-Example JSON for a campaign with a BASE simulation as a template for the other simulations (with the same topology) :
+**Same network for all the simulations**, with and without an attack from several motes:
 
-![RPL Attacks Framework console](img/json-base-simulations.png)
+```json
+{
+  "BASE": {
+    "simulation": {
+      "number-motes": 10,
+      "duration": 300,
+      "root": "echo",
+      "sensor": "echo"
+    }
+  },
+  "version": {
+    "simulation": {
+      "title": "Version number attack",
+      "goal": "Show the cost of the global repairs"
+    },
+    "malicious": {
+      "building-blocks": ["increased-version"]
+    }
+  },
+  "flood": {
+    "simulation": {
+      "title": "Flooding attack with three malicious motes",
+      "goal": "Show the impact on the delivery of the messages"
+    },
+    "malicious": {
+      "number-malicious-motes": 3,
+      "building-blocks": ["hello-flood"]
+    }
+  }
+}
+```
 
-Example JSON for a campaign of heterogeneous simulations (with randomized topologies) :
+**Another network for each simulation**, with different sizes and platforms:
 
-![RPL Attacks Framework console](img/json-randomized-simulations.png)
+```json
+{
+  "small": {
+    "simulation": {
+      "title": "Small network",
+      "number-motes": 5,
+      "target": "z1",
+      "duration": 120
+    },
+    "malicious": {
+      "building-blocks": ["hello-flood"]
+    }
+  },
+  "large": {
+    "simulation": {
+      "title": "Larger network",
+      "number-motes": 20,
+      "target": "sky",
+      "duration": 300
+    },
+    "malicious": {
+      "building-blocks": ["hello-flood"]
+    }
+  }
+}
+```
+
+The `examples` folder of the framework contains other campaigns.

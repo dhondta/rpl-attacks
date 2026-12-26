@@ -12,7 +12,7 @@ Building blocks are made in the JSON file located at `[RPL_ATTACKS_FRAMEWORK]/te
 
 The sample JSON provided in `[RPL_ATTACKS_FRAMEWORK]/templates/experiments.json` is already documented but some principles should be kept in mind, especially the "*levels of complexity*" that should be considered to get a building block work.
 
-* The building blocks are only applicable to **malicious motes** (`malicious-root.c` and `malicious-sensor.c` source files can be found in `[RPL_ATTACKS_FRAMEWORK]/experiment/motes/` but are not aimed to be directly edited as it is performed by the framework through the building blocks).
+* The building blocks are only applicable to **malicious motes** (`malicious-root.c` and `malicious-sensor.c` source files are in `[RPL_ATTACKS_FRAMEWORK]/templates/experiment/motes/` ; these define the application of the mote, not the attack).
 * Always keep in mind that Contiki-NG is a build system, thus relying on C code and Makefile's. When writing a mote and altering its working at the RPL-level, some settings can be made directly in the mote's C file but some settings/changes can also be made directly in the Contiki sources themselves. Hence, there are several ways to create building blocks such that malicious motes can be built with different features.
 
 !!! warning "Contiki-NG code change"
@@ -22,10 +22,6 @@ The sample JSON provided in `[RPL_ATTACKS_FRAMEWORK]/templates/experiments.json`
 !!! info "RPL Classic"
     
     Contiki-NG has two implementations of RPL. The framework uses [RPL Classic](https://github.com/contiki-ng/contiki-ng/tree/develop/os/net/routing/rpl-classic), which comes from Contiki OS, and not RPL Lite, the default one.
-
-!!! tip "Using an external `rpl` library"
-    
-    Note that using an alternative RPL Classic library is done through an `ext_lib` parameter in a JSON of an experiment, not in building blocks.
 
 **RPL-related RFC References**: 6206, 6550
 
@@ -72,6 +68,10 @@ Configurable constants can be found in `~/contiki-ng/os/net/routing/rpl-classic/
 
 These constants are set in the `project-conf.h` file of the malicious mote, thus they apply to its whole firmware, including the RPL library.
 
+!!! warning "Constants that the root decides"
+
+    When a mote joins a DODAG, it takes the parameters of the DIO that it received: DIO interval, doublings and redundancy, and lifetime of the routes. Hence, changing the related constants has no effect on a malicious *sensor* once it joined ; alter the code instead.
+
 **Altering code**
 
 Another way to tune a mote is to perform a **line replacement**, like in the example below. Just use the targeted file as the key and a tuple with the old and the new line.
@@ -89,7 +89,7 @@ If you want to **replace several lines for a same source file**, use a list, lik
  "rpl-private.h": [
     ["#define RPL_MAX_RANKINC             (7 * RPL_MIN_HOPRANKINC)", "#define RPL_MAX_RANKINC 0"],
     ["#define RPL_INFINITE_RANK                   0xffff", "#define RPL_INFINITE_RANK 256"]
-  ],
+  ]
 }
 ```
 
@@ -112,6 +112,7 @@ The possible keys are :
 - `rpl-icmp6.c`
 - `rpl-mrhof.c`
 - `rpl-nbr-policy.c`
+- `rpl-nbr-policy.h`
 - `rpl-of0.c`
 - `rpl-private.h`
 - `rpl-timers.c`
@@ -121,6 +122,26 @@ The possible keys are :
     If it is not found as is in the file, the line to be replaced (in the example above: `"dag->version;"`) could be a regular expression.
     
     Beware that if the line to be replaced appears several times, it will be replaced for each found instance. If it is not found at all, making the experiment fails.
+
+!!! warning "Combining building blocks"
+
+    An experiment can use several building blocks, but not if these alter the same file, like `increased-version` and `decreased-rank`: only the lines of one of them would be replaced. In this case, make a single building block with all the lines.
+
+-----
+
+## Using Another RPL Library
+
+For larger changes, use a modified copy of the RPL library instead of building blocks:
+
+**1. Copy** `~/contiki-ng/os/net/routing/rpl-classic` and modify it.
+
+**2. Give its path** with the `ext_lib` option of the `make` command, or with the `external-library` field in the `malicious` section of a campaign:
+
+```shell-session
+user@host:rpl-attacks>> make my-simulation ext_lib=/home/user/Experiments/my-rpl
+```
+
+Only the malicious motes use it. With Docker, put the copy in your experiments folder ; its path is then `/home/user/Experiments/[folder]`, as in this example. Contiki-NG is in `/home/user/contiki-ng` inside the container.
 
 -----
 
@@ -132,7 +153,7 @@ Creating a building block can always be processed according to the following pro
 
 ![Building-block Creation Process](img/bb-creation-process.png)
 
-The tarting point is the **attack** you want to implement. This could be either a new or existent attack.
+The starting point is the **attack** you want to implement. This could be either a new or an existing attack.
 
 The ending point is then the new **building block**, that is, the key-value pair to be added to the `building-blocks.json`.
 
@@ -142,11 +163,11 @@ Decompose your attack according to RPL Classic, that is, identifying where the a
 
 **2. Identify**
 
-Identify the constants to be tuned (as shown in section *1. Making building blocks -- Altering constants*) and the lines of code to be replaced (as shown in section *1. Making building blocks -- Altering code*).
+Identify the constants to be tuned (see [*Altering constants*](#tuning)) and the lines of code to be replaced (see [*Altering code*](#tuning)).
 
 **3. Write**
 
-Write the building block in the JSON format like presented in the examples provided in section *2. Real Examples*.
+Write the building block in the JSON format like presented in the examples of the [last section](#real-examples).
 
 **4. Test**
 

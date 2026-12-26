@@ -1,60 +1,79 @@
 [![Security](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml)
 
-This project aims to provide a simple and convenient way to generate simulations and deploy malicious motes for a Wireless Sensor Network (WSN) that uses Routing Protocol for Low-power and lossy devices (RPL) as its network layer.
+RPL Attacks Framework simulates attacks against [RPL](https://tools.ietf.org/html/rfc6550), the routing protocol of many low-power wireless networks. It builds malicious motes from a few lines of JSON, runs the Wireless Sensor Network (WSN) with and without them in Cooja, the simulator of [Contiki-NG](https://github.com/contiki-ng/contiki-ng), and gives a PDF report comparing both.
 
-With this framework, it is possible to easily define campaign of simulations either redefining RPL configuration constants, modifying single lines from the RPL Classic library of [Contiki-NG](https://github.com/contiki-ng/contiki-ng) or using an own external RPL library. Moreover, experiments in a campaign can be generated either based on a same or a randomized topology for each simulation.
-
------
-
-## Literature
-
-This framework is based on an academical project that occured in 2016 in the scope of a course of *Mobile and Embedded Devices*.
-
-Here is its current literature:
-
-- [Academical report](report.pdf)
-- [Black Hat Arsenal Europe 2018 presentation](bheu18-arsenal-presentation.pdf)
+![RPL Attacks Framework console](img/rpl-attacks.png)
 
 -----
 
-## Objectives
+## Where to Start
 
-1. Automate the process of creating a simulation with Contiki-NG's simulation tool Cooja
-2. Provide a convenient way to generate campaigns of simulations so that attacks can be experimentally validated
-3. Allow the user to create new attacks and building blocks
-4. Provide an interface for building the actual malicious sensor
+I want to... | See
+--- | ---
+install the framework | [Installation](install.md)
+run a first attack | [Usage](usage.md)
+compare several attacks, or use my own motes | [Campaigns](campaigns.md)
+make a new attack | [Building Blocks](building-blocks.md)
+understand the results | [Reporting](report.md)
+look up a command or an option | [Commands](commands.md)
+
+-----
+
+## Vocabulary
+
+- **Mote**: a node of the network. The **root** collects the messages of the **sensors** ; **malicious** motes perform the attack.
+- **DODAG** (Destination Oriented Directed Acyclic Graph): the routes built by RPL. Each mote chooses a parent for reaching the root.
+- **Rank**: the position of a mote in the DODAG, which increases with the distance from the root.
+- **DIO**, **DIS** and **DAO**: the messages of RPL, respectively for advertising the DODAG, asking for DIO's and advertising the routes towards the motes.
+- **Building block**: a modification of RPL that makes an attack.
+- **Experiment**: a network simulated without, then with the malicious motes.
+- **Campaign**: a set of experiments described in a JSON file.
 
 -----
 
 ## Test Cases
 
-The following subsections show a few test cases already implemented in the current version of the framework. These attacks are available in a predefined simulation campaign file (`examples/rpl-attacks.json`).
+These pictures come from simulations of 120 seconds with 10 sensors, mote 0 being the root. The networks are generated at random, so your results will be different. The first three attacks are in the campaign of the [`demo`](commands.md#campaign) command (`examples/rpl-attacks.json`).
 
-**Test Case 1: Flooding Attack**
+**Hello flood**
 
-The malicious mote has 3, 7, 10 in its range                               |  Power tracking without the malicious mote                                                |  Power tracking with the malicious mote
-:-------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:
-![The malicious mote has 3, 7, 10 in its range](img/flooding-dag.png) | ![Power tracking without the malicious mote](img/flooding-powertracking-without.png) | ![Power tracking with the malicious mote](img/flooding-powertracking-with.png)
+The malicious mote (11) keeps asking its neighbors for routing information. The legitimate motes spend 6 times as long receiving messages. Beware of the different scales.
 
-**Test Case 2: Versioning Attack**
+Without the attack | With the attack
+:---:|:---:
+![Radio activity without the flood](img/demo-flooding-without.png) | ![Radio activity with the flood](img/demo-flooding-with.png)
 
-Legitimate DODAG                                         |  Versioning attack in action (global repair)
-:-------------------------------------------------------:|:-----------------------------------------------------:
-![Legitimate DODAG](img/versioning-dag-without.png) | ![Versioning attack](img/versioning-dag-with.png)
+**Version number**
 
-Power tracking without the malicious mote                          |  Power tracking with the malicious mote
-:-----------------------------------------------------------------:|:---------------------------------------------------------------:
-![Power tracking without the malicious mote](img/versioning-powertracking-without.png) | ![Power tracking with the malicious mote](img/versioning-powertracking-with.png)
+The malicious mote increases the version of the DODAG, forcing the network to rebuild it (global repair). The legitimate motes spend 4 times as long transmitting and 5 times as long receiving.
 
-**Test Case 3a: Blackhole Attack**
+Without the attack | With the attack
+:---:|:---:
+![Radio activity without the version attack](img/demo-versioning-without.png) | ![Radio activity with the version attack](img/demo-versioning-with.png)
 
-Legitimate DODAG                                               |  Blackhole attack in action
-:-------------------------------------------------------------:|:-----------------------------------------------------------:
-![Legitimate DODAG](img/blackhole-attack-ex1-without.png) | ![Blackhole attack](img/blackhole-attack-ex1-with.png)
+**Decreased rank**
 
-**Test Case 3b: blackhole attack**
+The malicious mote (in red) advertises the rank of the root. Mote 4 chooses it as its parent, so the traffic of motes 4 and 10 goes through it. This is the first step of a blackhole attack.
 
-Legitimate DODAG                                               |  Blackhole attack in action
-:-------------------------------------------------------------:|:-----------------------------------------------------------:
-![Legitimate DODAG](img/blackhole-attack-ex2-without.png) | ![Blackhole attack](img/blackhole-attack-ex2-with.png)
+Without the attack | With the attack
+:---:|:---:
+![DODAG without the rank attack](img/demo-rank-without.png) | ![DODAG with the rank attack](img/demo-rank-with.png)
 
+**Several malicious motes**
+
+Three motes flood the network at the same time. The root receives 61 of 67 application messages, instead of 65 of 66 without the attack.
+
+DODAG | Impact on the application
+:---:|:---:
+![DODAG with three malicious motes](img/demo-multiple-dodag.png) | ![Delivery ratio and latency with three malicious motes](img/demo-multiple-application.png)
+
+-----
+
+## Literature
+
+This framework started as an academic project in 2016, in the scope of a course on *Mobile and Embedded Devices*.
+
+- [Academic report](report.pdf)
+- [Black Hat Arsenal Europe 2018 presentation](bheu18-arsenal-presentation.pdf)
+
+These documents describe former versions, which relied on Contiki OS.
