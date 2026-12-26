@@ -10,7 +10,6 @@ from os.path import abspath, dirname, exists, expanduser, join, pardir
 
 __all__ = [
     'BANNER',
-    'COMMAND_DOCSTRING',
     'CONTIKI_FILES',
     'CONTIKI_FOLDER',
     'COOJA_FOLDER',
@@ -20,14 +19,13 @@ __all__ = [
     'EXPERIMENT_FOLDER',
     'EXPERIMENT_STRUCTURE',
     'FRAMEWORK_FOLDER',
-    'MIN_TERM_SIZE',
-    'PIDFILE',
+    'HISTORY_FILE',
+    'LOCK_FILE',
     'PLATFORMS',
     'REPORT_THEME',
     'RPL_FOLDER',
     'SHORTCUT_RPLA',
     'SHORTCUT_COOJA',
-    'TASK_EXPIRATION',
     'TEMPLATES',
     'TEMPLATES_FOLDER',
 ]
@@ -50,7 +48,8 @@ if not exists(EXPERIMENT_FOLDER):
     makedirs(EXPERIMENT_FOLDER)
 FRAMEWORK_FOLDER = join(dirname(__file__), pardir, pardir)
 TEMPLATES_FOLDER = join(FRAMEWORK_FOLDER, "templates")
-PIDFILE = '/tmp/rpla.pid'
+LOCK_FILE = join(EXPERIMENT_FOLDER, '.rpl-attacks.lock')
+HISTORY_FILE = expanduser('~/.rpl-attacks.history')
 
 # Path to the RPL library that the building blocks modify, relative to Contiki-NG's folder
 RPL_FOLDER = join("os", "net", "routing", "rpl-classic")
@@ -152,29 +151,11 @@ EXPERIMENT_STRUCTURE = {
     },
 }
 
-BANNER = """   ___  ___  __     ___  __  __           __          ____                                   __
+BANNER = r"""   ___  ___  __     ___  __  __           __          ____                                   __
   / _ \/ _ \/ /    / _ |/ /_/ /____ _____/ /__ ___   / __/______ ___ _  ___ _    _____  ____/ /__
  / , _/ ___/ /__  / __ / __/ __/ _ \/ __/  '_/(_-<  / _// __/ _ \/  ' \/ -_) |/|/ / _ \/ __/  '_/
 /_/|_/_/  /____/ /_/ |_\__/\__/\_,_/\__/_/\_\/___/ /_/ /_/  \_,_/_/_/_/\__/|__,__/\___/_/ /_/\_\.
                                                                                                  """
-
-COMMAND_DOCSTRING = {
-    "description": """
-    {}
-""",
-    "arguments": """
-Arguments:
-{}
-""", "examples": """
-Examples:
-{}
-"""
-}
-
-MIN_TERM_SIZE = (40, len(BANNER.split('\n')[0]) + 10)
-
-# Multi-processing constants
-TASK_EXPIRATION = 60  # seconds
 
 # Desktop shortcuts
 SHORTCUT_RPLA = """[Desktop Entry]

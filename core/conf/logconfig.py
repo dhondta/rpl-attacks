@@ -1,11 +1,7 @@
 # -*- coding: utf8 -*-
 import logging
-# colorize logging
-try:
-    import coloredlogs
-except ImportError:
-    coloredlogs = None
-    print("(Install 'coloredlogs' for colored logging)")
+from rich.console import Console
+from rich.logging import RichHandler
 
 
 __all__ = [
@@ -13,59 +9,44 @@ __all__ = [
     'set_logging',
     'LOG_LEVELS',
     'HIDDEN_ALL',
-    'HIDDEN_KEEP_STDERR',
 ]
 
 
-LOG_FORMAT = '%(asctime)s %(name)s[%(process)d] %(levelname)s %(message)s'
 LOG_LEVELS = {
+    'debug': logging.DEBUG,
     'info': logging.INFO,
     'warning': logging.WARNING,
     'error': logging.ERROR,
-    'debug': logging.DEBUG,
 }
-
-
-# logging configuration
-logger = None
-def set_logging(lvl='info'):
-    global logger
-    try:
-        if not (isinstance(lvl, int) and lvl in LOG_LEVELS.values()):
-            lvl = LOG_LEVELS[lvl]
-    except KeyError:
-        return False
-    logging.basicConfig(format=LOG_FORMAT, level=lvl)
-    if coloredlogs is not None:
-        coloredlogs.install(lvl, fmt=LOG_FORMAT)
-    if logger is not None:
-        logger.setLevel(lvl)
-    return True
-set_logging()
-# this avoids throwing e.g. FutureWarning or DeprecationWarning messages
-logging.captureWarnings(True)
-logger = logging.getLogger('py.warnings')
-logger.setLevel(logging.CRITICAL)
-
 
 # lists of outputs to be hidden when running commands
 HIDDEN_ALL = ['warnings', 'stdout', 'stderr', 'running']
-HIDDEN_KEEP_STDERR = ['warnings', 'stdout', 'running']
 
 
-# silent the logging of the modules used for the drawings and the reports
-for name in ['PIL', 'matplotlib', 'fontTools', 'weasyprint']:
-    logging.getLogger(name).setLevel(logging.ERROR)
-
-
-# silent sh module's logging
-logger = logging.getLogger('sh.command')
-logger.setLevel(level=logging.WARNING)
-logger = logging.getLogger('sh.streamreader')
-logger.setLevel(level=logging.WARNING)
-logger = logging.getLogger('sh.stream_bufferer')
-logger.setLevel(level=logging.WARNING)
-
-
-# get application logger
+# application logger ; Console(stderr=True) looks sys.stderr up at each message, hence messages logged while the prompt is
+#  displayed go above it (see prompt_toolkit's patch_stdout)
 logger = logging.getLogger('rpla')
+logger.propagate = False
+logger.addHandler(RichHandler(console=Console(stderr=True), show_path=False, log_time_format='%H:%M:%S'))
+
+# only keep the errors of the modules used for running commands, for the drawings and for the reports
+for _name in ['sh', 'PIL', 'matplotlib', 'fontTools', 'weasyprint', 'py.warnings']:
+    logging.getLogger(_name).setLevel(logging.ERROR)
+logging.captureWarnings(True)
+
+
+def set_logging(lvl='info'):
+    """
+    This function sets the log level of the framework.
+
+    :param lvl: name of the level (see LOG_LEVELS) or its value
+    :return: True if the level is valid else False
+    """
+    lvl = LOG_LEVELS.get(lvl, lvl)
+    if lvl not in LOG_LEVELS.values():
+        return False
+    logger.setLevel(lvl)
+    return True
+
+
+set_logging()

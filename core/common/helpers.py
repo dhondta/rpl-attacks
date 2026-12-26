@@ -6,10 +6,11 @@ import sys
 import traceback
 from jsmin import jsmin
 from json import loads
-from os import execv, execvp, geteuid, makedirs, remove
+from os import execv, execvp, geteuid, getpid, makedirs, remove
 from os.path import exists, expanduser, join, split
 from six import string_types
-from termcolor import colored
+from rich.console import Console
+from rich.text import Text
 from time import gmtime, strftime
 
 __all__ = [
@@ -67,27 +68,22 @@ def restart(to_be_removed=None):
         execv(sys.executable, python + sys.argv)
 
 
-# ******************** SIMPLE INPUT HELPERS (FOR SUPPORT IN BOTH PYTHON 2.X AND 3.Y) *******************
+# **************************************** SIMPLE INPUT HELPER *****************************************
 def std_input(txt="Are you sure ? (yes|no) [default: no] ", color=None, choices=('yes', 'no', '')):
     """
-    This helper function is aimed to simplify user input regarding raw_input() (Python 2.X) and input()
-     (Python 3.Y).
+    This helper function asks the user for an input, until this is one of the choices.
 
     :param txt: text to be displayed at prompt
     :param color: to be used when displaying the prompt
-    :return: user input
+    :param choices: valid inputs (if empty, any input is valid)
+    :return: user input ; this is an empty string if it was interrupted or if there is no terminal
     """
-    txt = txt if color is None else colored(txt, color)
-    choices = None if not type(choices) in [list, tuple, set] or len(choices) == 0 else choices
     try:
         while True:
-            try:
-                user_input = raw_input(txt)
-            except NameError:
-                user_input = input(txt)
-            if choices is None or user_input in choices:
+            user_input = Console().input(Text(txt, style=color or ''))
+            if not choices or user_input in choices:
                 return user_input
-    except KeyboardInterrupt:
+    except (EOFError, KeyboardInterrupt):
         print('')
         return ''
 
@@ -300,7 +296,7 @@ def make_crash_report(info=None, title=None, dest=".", filename="crash-report"):
     assert info is None or isinstance(info, dict)
     trace = traceback.format_exc()
     h = hashlib.new('MD5')
-    h.update(strftime("%Y-%m-%d %H:%M:%S", gmtime()).encode())
+    h.update("{} {}".format(strftime("%Y-%m-%d %H:%M:%S", gmtime()), getpid()).encode())
     dest = expanduser(dest)
     if not exists(dest):
         makedirs(dest)

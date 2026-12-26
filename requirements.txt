@@ -1,6 +1,3 @@
-coloredlogs
-dill
-funcsigs
 jinja2
 jsmin
 markdown
@@ -8,9 +5,8 @@ matplotlib
 networkx>=2.6
 numpy
 pillow
-pygments>=2.7.4
+prompt_toolkit>=3.0
+rich
 sh
 six
-termcolor
-terminaltables
 weasyprint

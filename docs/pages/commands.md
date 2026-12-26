@@ -2,9 +2,55 @@ This section explains each command included in the console of the framework.
 
 Commands are used by typing **``python3 main.py [command here]``** (e.g. ``python3 main.py run hello-flood``) or in the framework's console (e.g. ``run hello-flood``).
 
+Arguments are separated by spaces ; options are given as ``name=value``. Use quotes for values with spaces, e.g. ``make my-simulation title="My simulation"``. A command run with ``python3 main.py`` exits with a non-zero code if it fails. ``python3 main.py --help`` displays the general options.
+
+## Console
+
+In the console, `make`, `remake` and `run` are executed in background, each in its own process, including when started by `make_all`, `remake_all` and `run_all`. At most 4 tasks run at the same time (fewer with less than 8 CPU cores) ; this can be changed with ``python3 main.py --jobs [number]``. The bottom line of the console shows the running tasks.
+
+`TAB` completes commands, names, options and their values. The history is kept between sessions (`Up` and `Ctrl+R`). `Ctrl+C` clears the line or interrupts the current command, `Ctrl+D` exits. Only one console can be open per experiments folder.
+
+- **`help`**`[command]`
+
+> This will display the list of commands or the help of the given one.
+
+- **`status`**
+
+> This will show the status of the background tasks.
+
+- **`wait`**
+
+> This will wait for the background tasks to finish.
+
+- **`kill`**`task`
+
+> This will kill a background task, with the processes it started.
+>
+>  `task`: name of the task as displayed by `status` (e.g. `hello-flood[run]`), or `all`
+
+- **`loglevel`**`[level]`
+
+> This will change the log level.
+>
+>  `level`: `debug`, `info`, `warning` or `error` [default: info]
+
+- **`history`**, **`clear`**, **`exit`**
+
+> These will display the last commands, clear the screen and exit the console.
+
+Commands can also be read from a script, with one command per line. The exit code is non-zero if a command or a task failed.
+
+```shell-session
+rpl-attacks$ cat script.txt
+make_all my-campaign
+wait
+run_all my-campaign
+rpl-attacks$ python3 main.py < script.txt
+```
+
 ## Maintenance
 
-- **`config`**`[contiki_folder, experiments_folder`]
+- **`config`**`[contiki_folder] [experiments_folder]`
 
 > This will create a configuration file with the given parameters at `~/.rpl-attacks.conf`.
 >
@@ -21,10 +67,6 @@ Commands are used by typing **``python3 main.py [command here]``** (e.g. ``pytho
 - **`setup`**
 
 > This will build Cooja and create desktop shortcuts.
-
-- **`status`**
-
-> This will show the status of current multi-processed tasks.
 
 - **`test`**
 
@@ -45,27 +87,29 @@ Commands are used by typing **``python3 main.py [command here]``** (e.g. ``pytho
 
 > This will clean the simulation directory named 'name'.
 
-- **`cooja`**`name[, with-malicious-mote]`
+- **`cooja`**`name [with-malicious-mote]`
 
 > This will open Cooja and load simulation named 'name' in its version with or without the malicious mote.
 >
->  `with-malicious-mote`: flag for starting the simulation with/without the malicious mote [default: false]
+>  `with-malicious-mote`: flag for starting the simulation with/without the malicious mote [default: true]
 
-- **`make`**`name[, n, ...]`
+- **`make`**`name [option=value ...]`
 
-> This will create a simulation named 'name' with specified parameters and also build all firmwares from ``root.c``, ``sensor.c`` and ``malicious.c`` templates with the specified target mote type. This can alternatively make the malicious mote with an external library by providing its path.
+> This will create a simulation named 'name' with specified options and also build all firmwares from ``root.c``, ``sensor.c`` and ``malicious.c`` templates with the specified target mote type. This can alternatively make the malicious mote with an external library by providing its path. E.g. ``make my-simulation n=15 duration=300 blocks=hello-flood,increased-version``.
 >
 >  `n`: number of sensors (excluding the root and malicious motes)
 >
 >  `duration`: simulation duration in seconds
 >
->  `title`: simulation title
+>  `title`: simulation title (between quotes if it has spaces)
 >
 >  `goal`: simulation goal (displayed in the Notes pane)
 >
 >  `notes`: simulation notes (appended behind the goal in the Notes pane)
 >
->  `min_range`: malicious mote's maximum range from the root
+>  `debug`: log the debug messages of RPL
+>
+>  `min_range`: minimum distance from the root
 >
 >  `tx_range`: transmission range
 >
@@ -73,21 +117,23 @@ Commands are used by typing **``python3 main.py [command here]``** (e.g. ``pytho
 >
 >  `area_side`: side of the square area of the WSN
 >
+>  `wsn_gen_algo`: WSN topology generation algorithm
+>
 >  `mtype_root`: root mote type
 >
 >  `mtype_sensor`: sensor mote type
 >
 >  `mtype_malicious`: malicious mote type
 >
->  `malicious_target`: external RPL library for building the malicious mote
+>  `target`: platform of the motes
 >
->  `blocks`: building blocks for building the malicious mote, as defined in `./templates/building-blocks.json`
+>  `malicious_target`: platform of the malicious mote [default: same as `target`]
 >
->  `ext_lib`: external RPL library for building the malicious mote
+>  `blocks`: comma-separated list of [building blocks](building-blocks.md)
 >
->  `wsn_gen_algo`: WSN topology generation algorithm
+>  `ext_lib`: external RPL library for the malicious mote
 
-- **`report`**`name[, theme]`
+- **`report`**`name [theme]`
 
 > This will make a PDF report from the `report.md` template contained in an experiment.
 >
