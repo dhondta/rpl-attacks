@@ -3,10 +3,10 @@
 <h3 align="center">Make simulations of a WSN with a malicious mote for attacking the RPL protocol.</h3>
 
 [![Read The Docs](https://readthedocs.org/projects/rpl-attacks/badge/?version=latest)](https://rpl-attacks.readthedocs.io/en/latest/?badge=latest)
+[![Build Status](https://github.com/dhondta/rpl-attacks/actions/workflows/tests.yml/badge.svg)](https://github.com/dhondta/rpl-attacks/actions/workflows/tests.yml)
 [![Security](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml)
 [![DOI](https://zenodo.org/badge/22624/dhondta/rpl-attacks.svg)](https://zenodo.org/badge/latestdoi/22624/dhondta/rpl-attacks)
 [![Black Hat Arsenal Europe 2018](https://raw.githubusercontent.com/toolswatch/badges/master/arsenal/europe/2018.svg?sanitize=true)](https://www.blackhat.com/eu-18/arsenal/schedule/index.html#rpl-attacks-framework-attacking-rpl-in-wsns-12671)
-[![Vagrant](https://img.shields.io/badge/vagrant-1.0.0-blue.svg)](https://app.vagrantup.com/dhondta/boxes/rpl-attacks)
 [![License](https://img.shields.io/badge/license-AGPLv3-lightgrey)](https://github.com/dhondta/rpl-attacks/blob/master/LICENSE)
 
 
@@ -49,7 +49,16 @@ Legitimate DODAG                                               |  Blackhole atta
 
 ## :cd: Installation
 
-The framework requires Linux, Python 3.10 or later, [Contiki-NG](https://github.com/contiki-ng/contiki-ng), a JDK for building Cooja and the MSP430 toolchain. See the [installation page](https://rpl-attacks.readthedocs.io/en/latest/install.html) for the prerequisites.
+With Docker, everything is included:
+
+ ```
+ $ git clone https://github.com/dhondta/rpl-attacks.git && cd rpl-attacks
+ $ docker build -t rpl-attacks .
+ $ mkdir -p ~/Experiments
+ $ docker run --rm -it -v ~/Experiments:/home/user/Experiments rpl-attacks
+ ```
+
+Without Docker, the framework requires Linux, Python 3.10 or later, [Contiki-NG](https://github.com/contiki-ng/contiki-ng), a JDK for building Cooja and the MSP430 toolchain. See the [installation page](https://rpl-attacks.readthedocs.io/en/latest/install.html) for the prerequisites.
 
  ```
  $ git clone https://github.com/contiki-ng/contiki-ng.git ~/contiki-ng
@@ -60,7 +69,7 @@ The framework requires Linux, Python 3.10 or later, [Contiki-NG](https://github.
 
  > **Coming from a former version ?**
  > 
- > Contiki OS is not supported anymore. The [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) still holds the former version of the framework, with Contiki OS.
+ > Contiki OS is not supported anymore and the Docker image replaces the Vagrant box, which still holds the former version of the framework.
 
 
 ## :sunglasses: Demonstration

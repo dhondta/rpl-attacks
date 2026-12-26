@@ -2,7 +2,46 @@ This section explains how to install the framework and how to tune its configura
 
 -----
 
-## System & Software Requirements
+## Docker
+
+The Docker image includes the framework, Contiki-NG, Cooja and the compiler. It is made for x86-64.
+
+```shell-session
+$ git clone https://github.com/dhondta/rpl-attacks.git && cd rpl-attacks
+rpl-attacks$ docker build -t rpl-attacks .
+rpl-attacks$ mkdir -p ~/Experiments
+rpl-attacks$ docker run --rm -it -v ~/Experiments:/home/user/Experiments rpl-attacks
+```
+
+This opens the console. The experiments are in `~/Experiments` on the host and belong to the owner of this folder. Create it before the first run, otherwise Docker creates it as root.
+
+**Run a single command**, e.g. the tests:
+
+```shell-session
+$ docker run --rm rpl-attacks test
+```
+
+**Open Cooja's window** with the `cooja` command (Linux host with X11 or XWayland):
+
+```shell-session
+$ xhost +si:localuser:$(whoami)
+$ docker run --rm -it --ipc=host -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix \
+    -v ~/Experiments:/home/user/Experiments rpl-attacks cooja my-simulation
+```
+
+**Upload the malicious mote** to a plugged device with the `build` command:
+
+```shell-session
+$ docker run --rm -it --device /dev/ttyUSB0 -v ~/Experiments:/home/user/Experiments rpl-attacks build my-simulation
+```
+
+**Update** the framework by pulling the repository and building the image again ; the `update` command does not apply to the image. Contiki-NG is set to a commit that the framework is tested with ; use another one with `docker build --build-arg CONTIKI_NG_REF=[commit] -t rpl-attacks .`.
+
+-----
+
+## Installation without Docker
+
+### Requirements
 
 The framework runs on Linux with **Python 3.10 or later** and relies on [**Contiki-NG**](https://github.com/contiki-ng/contiki-ng), which is used as is: neither Contiki-NG nor its simulator, Cooja, is modified.
 
@@ -16,15 +55,9 @@ The following software products are prerequisites:
 
 !!! warning "Migrating from Contiki OS"
     
-    Former versions of the framework relied on [Contiki OS](https://github.com/contiki-os/contiki), which is not supported anymore. If you have a `~/.rpl-attacks.conf` file, set its `contiki_folder` to the folder of Contiki-NG. Experiments made with a former version must be made again, and custom building blocks must be checked against the [source code of RPL Classic](building-blocks.md#basics).
+    Former versions of the framework relied on [Contiki OS](https://github.com/contiki-os/contiki), which is not supported anymore. This includes the Vagrant box, which the Docker image replaces. If you have a `~/.rpl-attacks.conf` file, set its `contiki_folder` to the folder of Contiki-NG. Experiments made with a former version must be made again, and custom building blocks must be checked against the [source code of RPL Classic](building-blocks.md#basics).
 
-!!! warning "Vagrant box"
-    
-    The [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) still holds the former version of the framework, with Contiki OS.
-
------
-
-## Installation
+### Steps
 
 **1. Clone the repositories**
 

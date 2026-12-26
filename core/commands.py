@@ -643,13 +643,12 @@ def versions(**kwargs):
 
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    with hide(*HIDDEN_ALL):
-        with lcd(CONTIKI_FOLDER):
-            cversion = local('git --git-dir .git describe --tags --always', capture=True)
-        logger.warning("Contiki-NG: {}".format(cversion))
-        with lcd(FRAMEWORK_FOLDER):
-            cversion = local('git --git-dir .git describe --tags --always', capture=True)
-        logger.warning("RPL Attacks Framework: {}".format(cversion))
+    with settings(hide(*HIDDEN_ALL), warn_only=True):
+        for folder, repository in [(CONTIKI_FOLDER, "Contiki-NG"), (FRAMEWORK_FOLDER, "RPL Attacks Framework")]:
+            with lcd(folder):
+                version = local('git --git-dir .git describe --tags --always', capture=True)
+            # e.g. the Docker image does not include the Git repository of the framework
+            logger.info("{}: {}".format(repository, version or "unknown (not a Git repository)"))
 
 
 # **************************************** MAGICAL COMMANDS ***************************************

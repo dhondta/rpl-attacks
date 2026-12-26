@@ -65,7 +65,6 @@ target/
 
 # RPL-Attacks
 .idea
-.vagrant
 .obsolete
 tmp
 docs/dev/
