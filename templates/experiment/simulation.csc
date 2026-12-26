@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <simconf>
-  <project EXPORT="discard">[CONTIKI_DIR]/tools/cooja/apps/mrm</project>
-  <project EXPORT="discard">[CONTIKI_DIR]/tools/cooja/apps/mspsim</project>
-  <project EXPORT="discard">[CONTIKI_DIR]/tools/cooja/apps/avrora</project>
-  <project EXPORT="discard">[CONTIKI_DIR]/tools/cooja/apps/powertracker</project>
-  <project EXPORT="discard">[CONTIKI_DIR]/tools/cooja/apps/serial_socket</project>
-  <project EXPORT="discard">[CONTIKI_DIR]/tools/cooja/apps/visualizer_screenshot</project>
   <simulation>
     <title>{{ title }}</title>
     <randomseed>generated</randomseed>
@@ -21,23 +15,28 @@
       <logoutput>40000</logoutput>
     </events>
     {% for mote_type in mote_types %}<motetype>
-      org.contikios.cooja.mspmote.{{ target_capitalized }}MoteType
+      org.contikios.cooja.mspmote.{{ mote_type.target|capitalize }}MoteType
       <identifier>{{ mote_type.name }}</identifier>
       <description>{{ mote_type.description }}</description>
       <firmware EXPORT="copy">[CONFIG_DIR]/motes/{{ mote_type.name }}.{{ mote_type.target }}</firmware>
       <moteinterface>org.contikios.cooja.interfaces.Position</moteinterface>
-      <moteinterface>org.contikios.cooja.interfaces.RimeAddress</moteinterface>
       <moteinterface>org.contikios.cooja.interfaces.IPAddress</moteinterface>
       <moteinterface>org.contikios.cooja.interfaces.Mote2MoteRelations</moteinterface>
       <moteinterface>org.contikios.cooja.interfaces.MoteAttributes</moteinterface>
       <moteinterface>org.contikios.cooja.mspmote.interfaces.MspClock</moteinterface>
       <moteinterface>org.contikios.cooja.mspmote.interfaces.MspMoteID</moteinterface>
-      <moteinterface>org.contikios.cooja.mspmote.interfaces.MspButton</moteinterface>
       <moteinterface>org.contikios.cooja.mspmote.interfaces.Msp802154Radio</moteinterface>
+      <moteinterface>org.contikios.cooja.mspmote.interfaces.MspDebugOutput</moteinterface>
+      {% if mote_type.target == 'sky' %}<moteinterface>org.contikios.cooja.mspmote.interfaces.SkyButton</moteinterface>
+      <moteinterface>org.contikios.cooja.mspmote.interfaces.SkyFlash</moteinterface>
+      <moteinterface>org.contikios.cooja.mspmote.interfaces.SkyCoffeeFilesystem</moteinterface>
+      <moteinterface>org.contikios.cooja.mspmote.interfaces.MspSerial</moteinterface>
+      <moteinterface>org.contikios.cooja.mspmote.interfaces.SkyLED</moteinterface>
+      <moteinterface>org.contikios.cooja.mspmote.interfaces.SkyTemperature</moteinterface>
+      {% else %}<moteinterface>org.contikios.cooja.mspmote.interfaces.MspButton</moteinterface>
       <moteinterface>org.contikios.cooja.mspmote.interfaces.MspDefaultSerial</moteinterface>
       <moteinterface>org.contikios.cooja.mspmote.interfaces.MspLED</moteinterface>
-      <moteinterface>org.contikios.cooja.mspmote.interfaces.MspSerial</moteinterface>
-      <moteinterface>org.contikios.cooja.mspmote.interfaces.MspDebugOutput</moteinterface>
+      {% endif %}
     </motetype>
     {% endfor %}{% for mote in motes %}
     <mote>
@@ -74,24 +73,7 @@
     <z>2</z>
   </plugin>
   <plugin>
-    org.contikios.cooja.plugins.SimControl
-    <width>280</width>
-    <height>120</height>
-    <location_x>400</location_x>
-    <location_y>450</location_y>
-    <z>2</z>
-  </plugin>
-  <plugin>
-    org.contikios.cooja.serialsocket.SerialSocketServer
-    <mote_arg>0</mote_arg>
-    <width>280</width>
-    <height>120</height>
-    <location_x>400</location_x>
-    <location_y>570</location_y>
-    <z>2</z>
-  </plugin>
-  <plugin>
-    PowerTracker
+    org.contikios.cooja.plugins.PowerTracker
     <plugin_config>
     </plugin_config>
     <width>450</width>
@@ -101,7 +83,7 @@
     <z>2</z>
   </plugin>
   <plugin>
-    VisualizerScreenshot
+    org.contikios.cooja.plugins.Visualizer
     <plugin_config>
       <moterelations>true</moterelations>
       <skin>org.contikios.cooja.plugins.skins.IDVisualizerSkin</skin>
@@ -137,8 +119,7 @@
       <formatted_time />
       <showdups>false</showdups>
       <hidenodests>false</hidenodests>
-      <analyzers name="6lowpan-pcap" />
-      <pcap_file EXPORT="discard">[CONFIG_DIR]/data/output.pcap</pcap_file>
+      <analyzers name="6lowpan" />
     </plugin_config>
     <width>650</width>
     <height>450</height>

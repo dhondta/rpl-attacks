@@ -1,11 +1,11 @@
 # -*- coding: utf8 -*-
-from fabric.api import hide, lcd, local, settings
-from inspect import getmembers, isfunction
-from os import chmod, listdir, makedirs
+from collections import namedtuple
+from os import chmod
 from os.path import abspath, basename, dirname, exists, expanduser, join, split, splitext
-from re import match, IGNORECASE
-from sys import modules
-from terminaltables import SingleTable
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
+from sys import executable
 from time import sleep
 
 from core import *
@@ -14,57 +14,54 @@ from core import *
 reuse_bin_path = None
 
 
-def get_commands(include=None, exclude=None):
-    commands = []
-    for n, f in getmembers(modules[__name__], isfunction):
-        if n in [c for c, _ in commands]:
-            continue
-        if hasattr(f, 'behavior'):
-            if f.__name__.startswith('_'):
-                shortname = f.__name__.lstrip('_')
-                n, f = shortname, getattr(modules[__name__], shortname)
-                f.__name__ = shortname
-            if (include is None or n in include) and (exclude is None or n not in exclude):
-                commands.append((n, f))
-    return commands
+# Options of the 'make' command, with their equivalent in campaign files (section and key) ; 'choices' is for completion
+Option = namedtuple('Option', ['section', 'key', 'type', 'description', 'choices'], defaults=(None, ))
+MAKE_OPTIONS = {
+    'n': Option('simulation', 'number-motes', int, "number of sensors (excluding the root and malicious motes)"),
+    'duration': Option('simulation', 'duration', int, "simulation duration in seconds"),
+    'title': Option('simulation', 'title', str, "simulation title"),
+    'goal': Option('simulation', 'goal', str, "simulation goal"),
+    'notes': Option('simulation', 'notes', str, "simulation notes"),
+    'debug': Option('simulation', 'debug', bool, "log the debug messages of RPL", lambda: ['true', 'false']),
+    'target': Option('simulation', 'target', str, "platform of the motes", lambda: get_available_platforms()),
+    'mtype_root': Option('simulation', 'root', str, "root mote type", lambda: list_mote_types('root')),
+    'mtype_sensor': Option('simulation', 'sensor', str, "sensor mote type", lambda: list_mote_types('sensor')),
+    'min_range': Option('simulation', 'minimum-distance-from-root', float, "minimum distance from the root"),
+    'tx_range': Option('simulation', 'transmission-range', float, "transmission range"),
+    'int_range': Option('simulation', 'interference-range', float, "interference range"),
+    'area_side': Option('simulation', 'area-square-side', float, "side of the square area of the WSN"),
+    'wsn_gen_algo': Option('simulation', 'wsn-generation-algorithm', str, "WSN topology generation algorithm",
+                           lambda: list_wsn_gen_algorithms()),
+    'mtype_malicious': Option('malicious', 'type', str, "malicious mote type", lambda: list_mote_types('malicious')),
+    'malicious_target': Option('malicious', 'target', str, "platform of the malicious mote",
+                               lambda: get_available_platforms()),
+    'blocks': Option('malicious', 'building-blocks', list, "comma-separated list of building blocks",
+                     lambda: sorted(get_building_blocks())),
+    'ext_lib': Option('malicious', 'external-library', str, "external RPL library for the malicious mote"),
+}
 
 
-"""
-Important note about command definition
----------------------------------------
+def for_each(func, names, **kwargs):
+    """
+    This function applies a command to multiple experiments ; a failure does not prevent from handling the next ones.
 
-For a single task, 3 functions exist :
-
- __[name]: the real task, with no special mechanism (input validation, exception handling, ...)
- _[name] : the task decorated by 'CommandMonitor', with an exception handling mechanism (pickable for multiprocessing)
- [name]  : the task decorated by 'command', with mechanisms of input validation, confirmation asking, ... (unpickable)
-
-The available parameters of the 'command' decorator are :
-
-    :param autocomplete: list of choices to be displayed when typing 2 x <TAB> (or another key if configured so in the
-                          console class)
-    :param examples: list of usage examples
-    :param expand: a tuple with the name of an argument to be expanded and a dictionary with 2 keys: 'new_arg'
-                    (optional) which gives the name of a new keyword-argument to be created with the expanded value
-                    and 'into' which is the folder that the value is to be expanded into
-    :param behavior: attribute to be associated to the decorated function for handling a particular behavior
-                      (default is DefaultCommand ; MultiprocessedCommand is used for handling multi-processing)
-    :param not_exists: a tuple with the name of an argument to be checked for non-existence and a dictionary with up to
-                        4 keys: 'loglvl' which indicates the log level for the message, 'msg' the message itself, 'ask'
-                        for asking the user for confirmation to continue and 'confirm' the message to be displayed
-                        when asking for confirmation
-    :param exists: same structure as for 'not_exists' but handling existence instead
-    :param start_msg: message to be displayed before calling 'f'
-    :param reexec_on_emptyline: boolean indicating if the command is to be re-executed when an empty line is
-                                 input in the console
-    :param __base__: special parameter to be used if the command is to be multi-processed, it holds the
-                      "monitored" version of the command (that is, encapsulated inside a try-except)
-
-"""
+    :param func: the command
+    :param names: list of experiments, or dictionary of experiments with their parameters
+    :param kwargs: keyword-arguments that are common to all the experiments
+    """
+    failed = []
+    for name in sorted(names):
+        try:
+            func(name, **dict(names[name] if isinstance(names, dict) else {}, **kwargs))
+        except FrameworkError as e:
+            logger.error("{}: {}".format(name, e))
+            failed.append(name)
+    if len(failed) > 0:
+        raise FrameworkError("'{}' failed for: {}".format(func.__name__, ', '.join(failed)))
 
 
 # ****************************** TASKS ON INDIVIDUAL EXPERIMENT ******************************
-@command(autocomplete=lambda: list_experiments(),
+@command('Build', autocomplete=lambda: list_experiments(),
          examples=["my-simulation"],
          expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
          not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
@@ -85,7 +82,6 @@ def build(name, ask=True, **kwargs):
         with settings(hide(*HIDDEN_ALL), warn_only=True):
             return local("if [ -c /dev/ttyUSB0 ]; then echo 'ok'; else echo 'nok'; fi", capture=True) == 'ok'
 
-    console = kwargs.get('console')
     counter, interval = 0.0, 0.5
     while not is_device_present():
         sleep(interval)
@@ -93,13 +89,12 @@ def build(name, ask=True, **kwargs):
         if counter % 5 == 0:
             logger.warning("Waiting for mote to be detected...")
         elif counter >= 120:
-            logger.error("Something failed with the mote ; check that it mounts to /dev/ttyUSB0")
-            return
-    remake(name, build=True, **kwargs) if console is None else console.do_remake(name, build=True, **kwargs)
+            raise FrameworkError("Something failed with the mote ; check that it mounts to /dev/ttyUSB0")
+    remake.__wrapped__(name, build=True, **kwargs)  # not in background, as sudo may require the terminal
     return "Mote built on /dev/ttyUSB0"
 
 
-@command(autocomplete=lambda: list_experiments(check=False),
+@command('Experiments', autocomplete=lambda: list_experiments(check=False),
          examples=["my-simulation"],
          expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
          not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
@@ -113,16 +108,12 @@ def clean(name, ask=True, **kwargs):
     :param ask: ask confirmation
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    path = kwargs.get('path')
-    console = kwargs.get('console')
-    if console is None or not console.task_pending(name):
-        logger.debug(" > Cleaning folder...")
-        with hide(*HIDDEN_ALL):
-            local("rm -rf {}".format(path))
+    logger.debug(" > Cleaning folder...")
+    remove_folder(kwargs['path'])
     return "Cleaned"
 
 
-@command(autocomplete=lambda: list_experiments(),
+@command('Experiments', autocomplete=lambda: list_experiments(),
          examples=["my-simulation true"],
          expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
          not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
@@ -141,7 +132,7 @@ def cooja(name, with_malicious=True, **kwargs):
     motes_before = get_motes_from_simulation(join(sim_path, 'simulation.csc'), as_dictionary=True)
     with hide(*HIDDEN_ALL):
         with lcd(sim_path):
-            local("make cooja TASK={}".format(kwargs.get('task', "cooja")))
+            local("make cooja CONTIKI={}".format(CONTIKI_FOLDER))
     motes_after = get_motes_from_simulation(join(sim_path, 'simulation.csc'), as_dictionary=True)
     # if there was a change, update the other simulation in this experiment
     if len(set(motes_before.items()) & set(motes_after.items())) > 0:
@@ -158,25 +149,38 @@ def cooja(name, with_malicious=True, **kwargs):
             set_motes_to_simulation(join(exp_path, 'without-malicious', 'simulation.csc'), motes_after)
 
 
-def __make(name, ask=True, **kwargs):
+@command(
+    'Experiments',
+    autocomplete=lambda: list_experiments(),
+    examples=["my-simulation", "my-simulation target=z1 blocks=hello-flood"],
+    expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
+    exists=('path', {'loglvl': 'warning', 'msg': (" > Experiment '{}' already exists !", 'name'),
+                     'on_boolean': 'ask', 'confirm': "Proceed anyway ? (yes|no) [default: no] "}),
+    start_msg=("CREATING EXPERIMENT '{}'", 'name'),
+    background=True,
+    options=MAKE_OPTIONS,
+)
+def make(name, ask=True, **kwargs):
     """
     Make a new experiment.
 
-    :param name: experiment name (or path to the experiment, if expanded in the 'command' decorator)
+    :param name: experiment name (or absolute path to experiment)
     :param ask: ask confirmation
     :param path: expanded path of the experiment (dynamically filled in through 'command' decorator with 'expand')
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
     global reuse_bin_path
-    set_logging(kwargs.get('loglevel'))
     path = kwargs['path']
+    if not check_contiki():
+        raise FrameworkError("Contiki-NG not found at '{}' ; see command 'config'".format(CONTIKI_FOLDER))
     logger.debug(" > Validating parameters...")
+    for option in [o for o in kwargs if o in MAKE_OPTIONS]:
+        section, key = MAKE_OPTIONS[option][:2]
+        kwargs[section] = dict(kwargs.get(section) or {}, **{key: kwargs.pop(option)})
     params = validated_parameters(kwargs)
     ext_lib = params.get("ext_lib")
     if ext_lib and not exists(ext_lib):
-        logger.error("External library does not exist !")
-        logger.critical("Make aborded.")
-        return False
+        raise FrameworkError("External library does not exist !")
     logger.debug(" > Creating simulation...")
     # create experiment's directories
     check_structure(path, create=True, remove=True)
@@ -187,7 +191,7 @@ def __make(name, ask=True, **kwargs):
                ('motes/{}.c'.format(params["mtype_root"]), 'motes/root.c'),
                ('motes/{}.c'.format(params["mtype_sensor"]), 'motes/sensor.c'),
                ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'),
-               'motes/Makefile', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
+               'motes/Makefile', 'motes/project-conf.h', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
     # create experiment's files from templates then clean the templates folder
     replacements = render_templates(path, **params)
     # then clean the temporary folder with templates
@@ -203,23 +207,21 @@ def __make(name, ask=True, **kwargs):
         with_malicious = join(path, 'with-malicious', 'motes')
         without_malicious = join(path, 'without-malicious', 'motes')
         contiki = join(with_malicious, split(CONTIKI_FOLDER)[-1])
-        contiki_ip, contiki_rpl = join(contiki, 'core', 'net', 'ip'), join(contiki, 'core', 'net', 'rpl')
-        # copy a reduced version of Contiki where the debug flags can be set for RPL files set in DEBUG_FILES
+        contiki_rpl = join(contiki, RPL_FOLDER)
+        # copy a reduced version of Contiki-NG where the building blocks can modify the RPL library
         copy_folder(CONTIKI_FOLDER, with_malicious,
                     includes=get_contiki_includes(params["target"], params["malicious_target"]))
-        apply_debug_flags(contiki_rpl, debug=['NONE', 'PRINT'][params["debug"]])
         with lcd(with_malicious):
             # first, compile root and sensor mote types
             croot, csensor = 'root.{}'.format(params["target"]), 'sensor.{}'.format(params["target"])
             if reuse_bin_path is None or reuse_bin_path == with_malicious:
                 logger.debug(" > Making '{}'...".format(croot))
-                stderr(local)("make root CONTIKI={}".format(contiki), capture=True)
+                stderr(local)("make {} CONTIKI={} TARGET={}".format(croot, contiki, params["target"]), capture=True)
                 logger.debug(" > Making '{}'...".format(csensor))
-                stderr(local)("make sensor CONTIKI={}".format(contiki), capture=True)
-                # here, files are moved ; otherwise, 'make clean' would also remove *.z1
-                move_files(with_malicious, without_malicious, croot, csensor)
+                stderr(local)("make {} CONTIKI={} TARGET={}".format(csensor, contiki, params["target"]), capture=True)
+                copy_files(join(with_malicious, 'build', params["target"]), without_malicious, croot, csensor)
                 # after compiling, clean artifacts
-                local('make clean')
+                remove_folder(join(with_malicious, 'build'))
                 remove_files(with_malicious, 'root.c', 'sensor.c')
             else:
                 copy_files(reuse_bin_path, without_malicious, croot, csensor)
@@ -230,32 +232,28 @@ def __make(name, ask=True, **kwargs):
                 copy_folder(ext_lib, contiki_rpl)
             apply_replacements(contiki_rpl, replacements)
             logger.debug(" > Making '{}'...".format(malicious))
-            stderr(local)("make malicious CONTIKI={} TARGET={}"
-                          .format(contiki, params["malicious_target"]), capture=True)
-            # temporary move compiled malicious mote, clean the compilation artifacts, move the malicious mote back
-            #  from the temporary location and copy compiled root and sensor motes
-            move_files(with_malicious, without_malicious, malicious)
-            local('make clean')
-            move_files(without_malicious, with_malicious, malicious)
+            stderr(local)("make {} CONTIKI={} TARGET={} MALICIOUS=1"
+                          .format(malicious, contiki, params["malicious_target"]), capture=True)
+            copy_files(join(with_malicious, 'build', params["malicious_target"]), with_malicious, malicious)
+            # clean the compilation artifacts and copy compiled root and sensor motes
+            remove_folder(join(with_malicious, 'build'))
             copy_files(without_malicious, with_malicious, croot, csensor)
             # finally, remove compilation sources
             remove_files(with_malicious, 'malicious.c')
             remove_folder(contiki)
     return "Experiment folder made"
-_make = CommandMonitor(__make)
-make = command(
+
+
+@command(
+    'Experiments',
     autocomplete=lambda: list_experiments(),
-    examples=["my-simulation", "my-simulation target=z1 debug=true"],
+    examples=["my-simulation"],
     expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
-    exists=('path', {'loglvl': 'warning', 'msg': (" > Experiment '{}' already exists !", 'name'),
-                     'on_boolean': 'ask', 'confirm': "Proceed anyway ? (yes|no) [default: no] "}),
-    start_msg=("CREATING EXPERIMENT '{}'", 'name',),
-    behavior=MultiprocessedCommand,
-    __base__=_make,
-)(__make)
-
-
-def __remake(name, build=False, **kwargs):
+    not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
+    start_msg=("REMAKING MALICIOUS MOTE FOR EXPERIMENT '{}'", 'name'),
+    background=True,
+)
+def remake(name, build=False, **kwargs):
     """
     Remake the malicious mote of an experiment.
      (meaning that it lets all simulation's files unchanged except ./motes/malicious.[target])
@@ -264,34 +262,28 @@ def __remake(name, build=False, **kwargs):
     :param path: expanded path of the experiment (dynamically filled in through 'command' decorator with 'expand')
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    set_logging(kwargs.get('loglevel'))
     path = kwargs['path']
     logger.debug(" > Retrieving parameters...")
     params = read_config(path)
     ext_lib = params.get("ext_lib")
     if ext_lib and not exists(ext_lib):
-        logger.error("External library does not exist !")
-        logger.critical("Make aborted.")
-        return False
+        raise FrameworkError("External library does not exist !")
     logger.debug(" > Recompiling malicious mote...")
     # remove former compiled malicious mote and prepare the template
     templates = get_path(path, 'templates', create=True)
     get_path(templates, 'motes', create=True)
     copy_files((TEMPLATES_FOLDER, 'experiment'), templates,
-               ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'))
+               ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'), 'motes/project-conf.h')
     # recreate malicious C file from template and clean the temporary template
     replacements = render_templates(path, only_malicious=True, **params)
     # then clean the temporary folder with templates
     remove_folder(templates)
-    # move the report.md file (rendered in each simulation folder) to the experiment folder
-    move_files(join(path, 'with-malicious'), path, 'report.md')
-    remove_files(join(path, 'without-malicious'), 'report.md')
     # now recompile
     with settings(hide(*HIDDEN_ALL), warn_only=True):
         with_malicious = join(path, 'with-malicious', 'motes')
         without_malicious = join(path, 'without-malicious', 'motes')
         contiki = join(with_malicious, split(CONTIKI_FOLDER)[-1])
-        contiki_ip, contiki_rpl = join(contiki, 'core', 'net', 'ip'), join(contiki, 'core', 'net', 'rpl')
+        contiki_rpl = join(contiki, RPL_FOLDER)
         with lcd(with_malicious):
             malicious = 'malicious.{}'.format(params["malicious_target"])
             croot, csensor = 'root.{}'.format(params["target"]), 'sensor.{}'.format(params["target"])
@@ -303,35 +295,26 @@ def __remake(name, build=False, **kwargs):
             apply_replacements(contiki_rpl, replacements)
             if build:
                 logger.debug(" > Building '{}'...".format(malicious))
-                stderr(local)("sudo make malicious.upload CONTIKI={} TARGET={}".format(contiki,
-                                                                                       params["malicious_target"]))
+                stderr(local)("make {} CONTIKI={} TARGET={} MALICIOUS=1"
+                              .format(malicious, contiki, params["malicious_target"]))
+                stderr(local)("sudo env PATH=\"$PATH\" make malicious.upload CONTIKI={} TARGET={} MALICIOUS=1"
+                              .format(contiki, params["malicious_target"]))
                 build = get_path(path, 'build', create=True)
-                move_files(with_malicious, build, 'tmpimage.ihex')
-                copy_files(with_malicious, build, malicious)
+                move_files(with_malicious, build, 'tmpimage.ihex', 'malicious.ihex')
+                copy_files(join(with_malicious, 'build', params["malicious_target"]), build, malicious)
             else:
                 logger.debug(" > Making '{}'...".format(malicious))
-                stderr(local)("make malicious CONTIKI={} TARGET={}".format(contiki, params["malicious_target"]),
-                              capture=True)
-            move_files(with_malicious, without_malicious, malicious)
-            local('make clean')
+                stderr(local)("make {} CONTIKI={} TARGET={} MALICIOUS=1"
+                              .format(malicious, contiki, params["malicious_target"]), capture=True)
+            copy_files(join(with_malicious, 'build', params["malicious_target"]), with_malicious, malicious)
+            remove_folder(join(with_malicious, 'build'))
             remove_files(with_malicious, 'malicious.c')
-            move_files(without_malicious, with_malicious, malicious)
             copy_files(without_malicious, with_malicious, croot, csensor)
             remove_folder(contiki)
     return "Experiment folder remade"
-_remake = CommandMonitor(__remake)
-remake = command(
-    autocomplete=lambda: list_experiments(),
-    examples=["my-simulation"],
-    expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
-    not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
-    start_msg=("REMAKING MALICIOUS MOTE FOR EXPERIMENT '{}'", 'name'),
-    behavior=MultiprocessedCommand,
-    __base__=_remake,
-)(__remake)
 
 
-@command(autocomplete=lambda: list_experiments(),
+@command('Experiments', autocomplete=lambda: list_experiments(),
          examples=["my-simulation"],
          expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
          not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
@@ -356,7 +339,16 @@ def report(name, theme=REPORT_THEME, silent=False, **kwargs):
     return "Report created in experiment folder"
 
 
-def __run(name, **kwargs):
+@command(
+    'Experiments',
+    autocomplete=lambda: list_experiments(),
+    examples=["my-simulation"],
+    expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
+    not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
+    start_msg=("PROCESSING EXPERIMENT '{}'", 'name'),
+    background=True,
+)
+def run(name, **kwargs):
     """
     Run an experiment.
 
@@ -364,91 +356,47 @@ def __run(name, **kwargs):
     :param path: expanded path of the experiment (dynamically filled in through 'command' decorator with 'expand')
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    set_logging(kwargs.get('loglevel'))
     path = kwargs['path']
     check_structure(path, remove=True)
     with settings(hide(*HIDDEN_ALL), warn_only=True):
         for sim in ["without", "with"]:
             sim_path = join(path, "{}-malicious".format(sim))
-            data, results = join(sim_path, 'data'), join(sim_path, 'results')
-            # the Makefile is at experiment's root ('path')
+            results = join(sim_path, 'results')
+            # the Makefile is in the folder of the simulation ('sim_path')
             logger.debug(" > Running simulation {} the malicious mote...".format(sim))
-            task = kwargs.get('task', "run")
             with lcd(sim_path):
-                output = local("make run TASK={}".format(task), capture=True)
-            remove_files(sim_path, '.{}'.format(task))
-            error, interrupt, error_buffer = False, False, []
-            for line in output.split('\n'):
-                if line.strip().startswith("FATAL") or line.strip().startswith("ERROR"):
-                    error, interrupt = True, True
-                elif line.strip().startswith("INFO"):
-                    error = False
-                    if len(error_buffer) > 0:
-                        logger.error('Cooja error:\n' + '\n'.join(error_buffer))
-                        error_buffer = []
-                if error:
-                    error_buffer.append(line)
-            if interrupt:
-                logger.warn("Cooja failed to execute ; 'run' interrupted (no parsing done)")
+                output = local("make run CONTIKI={} 2>&1".format(CONTIKI_FOLDER), capture=True)
+            if output.return_code != 0:
+                logger.error('Cooja error:\n' + '\n'.join(output.split('\n')[-30:]))
+                logger.warning("Cooja failed to execute ; 'run' interrupted (no parsing done)")
                 raise Exception("Cooja failed to execute")
-            # once the execution is over, gather the screenshots into a single GIF and keep the first and
-            #  the last screenshots ; move these to the results folder
-            logger.debug(" > Gathering screenshots in an animated GIF...")
-            with lcd(data):
-                local('convert -delay 10 -loop 0 network*.png wsn-{}-malicious.gif'.format(sim), capture=True)
-            network_images = {int(fn.split('.')[0].split('_')[-1]): fn for fn in listdir(data)
-                              if fn.startswith('network_')}
-            move_files(data, results, 'wsn-{}-malicious.gif'.format(sim))
-            if len(network_images) > 0:
-                net_start_old = network_images[min(network_images.keys())]
-                net_start, ext = splitext(net_start_old)
-                net_start_new = 'wsn-{}-malicious_start{}'.format(sim, ext)
-                net_end_old = network_images[max(network_images.keys())]
-                net_end, ext = splitext(net_end_old)
-                net_end_new = 'wsn-{}-malicious_end{}'.format(sim, ext)
-                move_files(data, results, (net_start_old, net_start_new), (net_end_old, net_end_new))
-                remove_files(data, *network_images.values())
-            # then start the parsing functions to derive more results
+            # once the execution is over, start the parsing functions to derive the results
             parsing_chain(sim_path, logger)
-            move_files(sim_path, results, 'COOJA.log')
+            move_files(sim_path, results, 'COOJA.testlog')
         # finally, generate the PDF report
         generate_report(path, REPORT_THEME)
     return "Both Cooja executions succeeded"
-_run = CommandMonitor(__run)
-run = command(
-    autocomplete=lambda: list_experiments(),
-    examples=["my-simulation"],
-    expand=('name', {'new_arg': 'path', 'into': EXPERIMENT_FOLDER}),
-    not_exists=('path', {'loglvl': 'error', 'msg': (" > Experiment '{}' does not exist !", 'name')}),
-    start_msg=("PROCESSING EXPERIMENT '{}'", 'name'),
-    behavior=MultiprocessedCommand,
-    __base__=_run,
-    logger=logger,
-)(__run)
 
 
 # ****************************** COMMANDS ON SIMULATION CAMPAIGN ******************************
-@command(autocomplete=lambda: list_campaigns(),
+@command('Campaigns', autocomplete=lambda: list_campaigns(),
          examples=["my-simulation-campaign"],
          expand=('exp_file', {'into': EXPERIMENT_FOLDER, 'ext': 'json'}),
          not_exists=('exp_file', {'loglvl': 'error',
                                   'msg': (" > Experiment campaign '{}' does not exist !", 'exp_file')}))
 def clean_all(exp_file, **kwargs):
     """
-    Make a campaign of experiments.
+    Remove the experiments of a campaign.
 
     :param exp_file: experiments JSON filename or basename (absolute or relative path ; if no path provided,
                      the JSON file is searched in the experiments folder)
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    console = kwargs.get('console')
-    silent = kwargs.get('silent', False)
-    experiments = {k: v for k, v in get_experiments(exp_file).items() if k != 'BASE'}
-    for name, params in experiments.items():
-        clean(name, ask=False, silent=silent) if console is None else console.do_clean(name, ask=False, silent=silent)
+    experiments = [n for n in get_experiments(exp_file) if n != 'BASE' and exists(join(EXPERIMENT_FOLDER, n))]
+    for_each(clean, experiments, ask=False, silent=kwargs.get('silent', False))
 
 
-@command(autocomplete=lambda: list_campaigns(),
+@command('Campaigns', autocomplete=lambda: list_campaigns(),
          examples=["my-simulation-campaign"],
          expand=('exp_file', {'into': EXPERIMENT_FOLDER, 'ext': 'json'}),
          exists=('exp_file', {'on_boolean': 'ask', 'confirm': "Are you sure ? (yes|no) [default: no] "}),
@@ -465,7 +413,7 @@ def drop(exp_file, ask=True, **kwargs):
     remove_files(EXPERIMENT_FOLDER, exp_file)
 
 
-@command(autocomplete=lambda: list_campaigns(),
+@command('Campaigns', autocomplete=lambda: list_campaigns(),
          examples=["my-simulation-campaign"],
          expand=('exp_file', {'into': EXPERIMENT_FOLDER, 'ext': 'json'}),
          not_exists=('exp_file', {'loglvl': 'error',
@@ -478,9 +426,7 @@ def make_all(exp_file, **kwargs):
                      the JSON file is searched in the experiments folder)
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    global reuse_bin_path
-    console = kwargs.get('console')
-    clean_all(exp_file, silent=True) if console is None else console.do_clean_all(exp_file, silent=True)
+    clean_all(exp_file, silent=True)
     experiments = get_experiments(exp_file, silent=True)
     sim_json, motes = None, None
     # if a simulation named 'BASE' is present, use it as a template simulation for all the other simulations
@@ -498,10 +444,10 @@ def make_all(exp_file, **kwargs):
                 if k not in params['simulation'].keys():
                     params['simulation'][k] = v
             params['motes'] = motes
-        make(name, ask=False, **params) if console is None else console.do_make(name, ask=False, **params)
+    for_each(make, experiments, ask=False)
 
 
-@command(autocomplete=lambda: list_campaigns(),
+@command('Campaigns', autocomplete=lambda: list_campaigns(),
          examples=["my-simulation-campaign"],
          expand=('exp_file', {'into': EXPERIMENT_FOLDER, 'ext': 'json'}),
          exists=('exp_file', {'loglvl': 'warning', 'msg': (" > Experiment campaign '{}' already exists !", 'exp_file'),
@@ -519,7 +465,7 @@ def prepare(exp_file, ask=True, **kwargs):
     render_campaign(exp_file)
 
 
-@command(autocomplete=lambda: list_campaigns(),
+@command('Campaigns', autocomplete=lambda: list_campaigns(),
          examples=["my-simulation-campaign"],
          expand=('exp_file', {'into': EXPERIMENT_FOLDER, 'ext': 'json'}),
          not_exists=('exp_file', {'loglvl': 'error',
@@ -532,13 +478,10 @@ def remake_all(exp_file, **kwargs):
                      the JSON file is searched in the experiments folder)
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    console = kwargs.get('console')
-    experiments = {k: v for k, v in get_experiments(exp_file).items() if k != 'BASE'}
-    for name, params in sorted(experiments.items(), key=lambda x: x[0]):
-        remake(name, **params) if console is None else console.do_remake(name, **params)
+    for_each(remake, [n for n in get_experiments(exp_file) if n != 'BASE'])
 
 
-@command(autocomplete=lambda: list_campaigns(),
+@command('Campaigns', autocomplete=lambda: list_campaigns(),
          examples=["my-simulation-campaign"],
          expand=('exp_file', {'into': EXPERIMENT_FOLDER, 'ext': 'json'}),
          not_exists=('exp_file', {'loglvl': 'error',
@@ -551,46 +494,41 @@ def run_all(exp_file, **kwargs):
                      the JSON file is searched in the experiments folder)
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    console = kwargs.get('console')
-    for name in get_experiments(exp_file).keys():
-        if name != 'BASE':
-            run(name) if console is None else console.do_run(name)
+    for_each(run, [n for n in get_experiments(exp_file) if n != 'BASE'])
 
 
 # ************************************** INFORMATION COMMANDS *************************************
-@command(autocomplete=["campaigns", "experiments", "wsn-generation-algorithms"],
+@command('Information', autocomplete=["campaigns", "experiments", "wsn-generation-algorithms"],
          examples=["experiments", "campaigns", "wsn-generation-algorithms"],
-         reexec_on_emptyline=True)
+         repeat=True)
 def list(item_type, **kwargs):
     """
     List all available items of a specified type.
 
-    :param item_type: experiment/campaign/wsn-generation-algorithm
+    :param item_type: experiments, campaigns or wsn-generation-algorithms
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    data, title = [['Name']], None
-    if item_type == 'experiments':
-        title = 'Available experiments'
-        data.extend([['- {}'.format(x).ljust(25)] for x in list_experiments()])
-    elif item_type == 'campaigns':
-        title = 'Available campaigns'
-        data.extend([['- {}'.format(x).ljust(25)] for x in list_campaigns()])
-    elif item_type == 'wsn-generation-algorithms':
-        title = 'Available WSN generation algorithms'
-        data.extend([['- {}'.format(x).ljust(25)] for x in list_wsn_gen_algorithms()])
-    if title is not None:
-        table = SingleTable(data, title)
-        print(table.table)
+    getters = {
+        'experiments': list_experiments,
+        'campaigns': list_campaigns,
+        'wsn-generation-algorithms': list_wsn_gen_algorithms,
+    }
+    if item_type not in getters:
+        raise FrameworkError("Bad type of item ; should be one of: {}".format(', '.join(getters)))
+    table = Table('Name', title='Available {}'.format(item_type.replace('-', ' ').replace('wsn', 'WSN')))
+    for item in getters[item_type]():
+        table.add_row(Text(item))
+    Console().print(table)
 
 
 # ***************************************** SETUP COMMANDS ****************************************
-@command(examples=["/opt/contiki", "~/contiki ~/Documents/experiments"],
+@command('Setup', exclusive=True, examples=["/opt/contiki-ng", "~/contiki-ng ~/Documents/experiments"],
          start_msg="CREATING CONFIGURATION FILE AT '~/.rpl-attacks.conf'")
-def config(contiki_folder='~/contiki', experiments_folder='~/Experiments', silent=False, **kwargs):
+def config(contiki_folder='~/contiki-ng', experiments_folder='~/Experiments', silent=False, **kwargs):
     """
     Create a new configuration file at ~/.rpl-attacks.conf.
 
-    :param contiki_folder: Contiki folder
+    :param contiki_folder: Contiki-NG folder
     :param experiments_folder: experiments folder
     :param silent: run command silently
     :param kwargs: simulation keyword arguments (see the documentation for more information)
@@ -600,9 +538,11 @@ def config(contiki_folder='~/contiki', experiments_folder='~/Experiments', silen
         f.write('[RPL Attacks Framework Configuration]\n')
         f.write('contiki_folder = {}\n'.format(contiki_folder))
         f.write('experiments_folder = {}\n'.format(experiments_folder))
+    if not silent:
+        logger.info("Restart the console for using the new configuration")
 
 
-@command(start_msg="TESTING THE FRAMEWORK")
+@command('Setup', exclusive=True, start_msg="TESTING THE FRAMEWORK")
 def test(**kwargs):
     """
     Run framework's tests.
@@ -610,12 +550,12 @@ def test(**kwargs):
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
     with settings(warn_only=True):
-        print(FRAMEWORK_FOLDER)
         with lcd(FRAMEWORK_FOLDER):
-            local("python -m unittest -v tests")
+            if local("{} -m unittest -v tests".format(executable)).return_code != 0:
+                raise FrameworkError("Some tests failed")
 
 
-@command(start_msg="SETTING UP OF THE FRAMEWORK", requires_sudo=True)
+@command('Setup', exclusive=True, start_msg="SETTING UP OF THE FRAMEWORK")
 def setup(silent=False, **kwargs):
     """
     Setup the framework.
@@ -623,154 +563,107 @@ def setup(silent=False, **kwargs):
     :param silent: run command silently
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    recompile = False
-    # adapt RPL debug mode
-    modify_rpl_debug(CONTIKI_FOLDER)
-    # install Cooja modifications
-    if not check_cooja(COOJA_FOLDER):
-        logger.debug(" > Installing Cooja add-ons...")
-        # modify Cooja.java and adapt build.xml and ~/.cooja.user.properties
-        modify_cooja(COOJA_FOLDER)
-        update_cooja_build(COOJA_FOLDER)
-        update_cooja_user_properties()
-        recompile = True
-    # install VisualizerScreenshot plugin in Cooja
-    visualizer = join(COOJA_FOLDER, 'apps', 'visualizer_screenshot')
-    if not exists(visualizer):
-        logger.debug(" > Installing VisualizerScreenshot Cooja plugin...")
-        copy_folder('src/visualizer_screenshot', visualizer)
-        recompile = True
-    # recompile Cooja for making the changes take effect
-    if recompile:
-        with hide(*HIDDEN_ALL):
-            with lcd(CONTIKI_FOLDER):
-                local('git submodule update --init')
-            with lcd(COOJA_FOLDER):
-                logger.debug(" > Recompiling Cooja...")
-                for cmd in ["clean", "jar"]:
-                    output = local("ant {}".format(cmd), capture=True)
-                    info, error = False, False
-                    for line in output.split('\n'):
-                        if line.strip() == "":
-                            info, error = False, False
-                        elif line.startswith("BUILD"):
-                            info, error = "SUCCESSFUL" in line, "FAILED" in line
-                        if info or error:
-                            getattr(logger, "debug" if info else "error" if error else "warn")(line)
+    if not check_contiki():
+        raise FrameworkError("Contiki-NG not found at '{}' ; see command 'config'".format(CONTIKI_FOLDER))
+    # build Cooja ; it is a Git submodule of Contiki-NG and is used as is
+    if not exists(join(COOJA_FOLDER, 'gradlew')):
+        logger.debug(" > Getting Cooja...")
+        with lcd(CONTIKI_FOLDER):
+            stderr(local)('git submodule update --init tools/cooja')
+    if not check_cooja():
+        logger.debug(" > Building Cooja...")
+        with lcd(COOJA_FOLDER):
+            stderr(local)('./gradlew --no-daemon jar')
     else:
         logger.debug(" > Cooja is up-to-date")
-    # install imagemagick
-    with hide(*HIDDEN_ALL):
-        imagemagick_apt_output = local('apt-cache policy imagemagick', capture=True)
-        if 'Unable to locate package' in imagemagick_apt_output:
-            logger.debug(" > Installing imagemagick package...")
-            local('sudo apt-get install imagemagick -y &')
-        else:
-            logger.debug(" > Imagemagick is installed")
-    # create a new desktop shortcut for the framework
+    # create desktop shortcuts for the framework and the Cooja simulator
     desktop = expanduser('~/Desktop')
-    shortcut = join(desktop, 'rpl-attacks-framework.desktop')
     if not exists(desktop):
-        makedirs(desktop)
-    if not exists(shortcut):
-        with hide(*HIDDEN_ALL):
-            local('sudo cp {} /usr/share/icons/hicolor/scalable/apps/'
-                  .format(join(FRAMEWORK_FOLDER, 'src/rpla-icon.png')))
-            local('sudo gtk-update-icon-cache /usr/share/icons/hicolor')
-        with open(shortcut, 'w+') as f:
-            f.write(SHORTCUT_RPLA.format(path=abspath(FRAMEWORK_FOLDER)))
-        with hide(*HIDDEN_ALL):  # (Ubuntu 18.04 fix to automatically trust the new shortcut)
-            local('gio set {} "metadata::trusted" yes'.format(shortcut))
+        return
+    for name, filename, content in [("RPLA", 'rpl-attacks-framework.desktop', SHORTCUT_RPLA),
+                                    ("Cooja", 'cooja-simulator.desktop', SHORTCUT_COOJA)]:
+        shortcut = join(desktop, filename)
+        if exists(shortcut):
+            logger.debug(" > Desktop shortcut for {} already exists".format(name))
+            continue
+        with open(shortcut, 'w') as f:
+            f.write(content.format(path=abspath(FRAMEWORK_FOLDER)))
         chmod(shortcut, int('775', 8))
-        logger.debug(" > Desktop shortcut for RPLA created")
-    else:
-        logger.debug(" > Desktop shortcut for RPLA already exists")
-    # create a new desktop shortcut for the Cooja simulator
-    shortcut = join(desktop, 'cooja-simulator.desktop')
-    if not exists(shortcut):
-        with hide(*HIDDEN_ALL):
-            local('sudo cp {} /usr/share/icons/hicolor/scalable/apps/'
-                  .format(join(FRAMEWORK_FOLDER, 'src/cooja-icon.png')))
-            local('sudo gtk-update-icon-cache /usr/share/icons/hicolor')
-        with open(shortcut, 'w+') as f:
-            f.write(SHORTCUT_COOJA.format(path=join(CONTIKI_FOLDER, "tools", "cooja", "build")))
-        with hide(*HIDDEN_ALL):  # (Ubuntu 18.04 fix to automatically trust the new shortcut)
+        with settings(hide(*HIDDEN_ALL), warn_only=True):  # (automatically trust the new shortcut on Ubuntu)
             local('gio set {} "metadata::trusted" yes'.format(shortcut))
-        chmod(shortcut, int('775', 8))
-        logger.debug(" > Desktop shortcut for Cooja created")
-    else:
-        logger.debug(" > Desktop shortcut for Cooja already exists")
+        logger.debug(" > Desktop shortcut for {} created".format(name))
 
 
-@command(start_msg="UPDATING CONTIKI-OS AND RPL ATTACKS FRAMEWORK")
+@command('Setup', exclusive=True, start_msg="UPDATING CONTIKI-NG AND RPL ATTACKS FRAMEWORK")
 def update(silent=False, **kwargs):
     """
-    Update Contiki-OS and RPL Attacks Framework.
+    Update Contiki-NG and RPL Attacks Framework. Only fast-forward updates of the current branches are made, so that
+     local changes are never lost.
 
     :param silent: run command silently
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    updated = False
-    for folder, repository in zip([CONTIKI_FOLDER, FRAMEWORK_FOLDER], ["Contiki-OS", "RPL Attacks Framework"]):
-        with hide(*HIDDEN_ALL):
+    updated = []
+    for folder, repository in zip([CONTIKI_FOLDER, FRAMEWORK_FOLDER], ["Contiki-NG", "RPL Attacks Framework"]):
+        with settings(hide(*HIDDEN_ALL), warn_only=True):
             with lcd(folder):
-                if "Could not resolve proxy" in local('git fetch --all', capture=True):
-                    logger.error("Update failed ; please check your proxy settings")
-                    break
-                uptodate = "branch is up-to-date" in local('git checkout master', capture=True).strip().split('\n')[-1]
-                if not uptodate:
-                    req_exists = exists("requirements.txt")
-                    if req_exists:
-                        req_md5 = hash_file("requirements.txt")
-                    logger.warn("You are about to loose any custom change made to {} ;".format(repository))
-                    if silent or std_input("Proceed anyway ? (yes|no) [default: no] ", 'yellow') == 'yes':
-                        local('git submodule update --init')
-                        local('git fetch --all')
-                        local('git reset --hard origin/master')
-                        local('git pull')
-                        if req_exists and hash_file("requirements.txt") != req_md5:
-                            local('pip install -r requirements.txt')
-                        updated = True
-            if repository == "RPL Attacks Framework":
-                remove_files(folder, "Vagrantfile")
-                remove_folder(join(folder, "provisioning"))
-            logger.debug(" > {} {}".format(repository, ["updated", "already up-to-date"][uptodate]))
-    if updated:
-        setup(silent)
-        if not silent:
-            logger.warn("Restarting the framework...")
-            restart(PIDFILE)
+                if local('git fetch').return_code != 0:
+                    logger.error("Update of {} failed ; please check your network and proxy settings".format(repository))
+                    continue
+                behind = local('git rev-list --count HEAD..@{u}', capture=True)
+                if behind.return_code != 0:
+                    logger.warning("{} is not on a branch that follows a remote one ; not updated".format(repository))
+                    continue
+                if behind == '0':
+                    logger.debug(" > {} already up-to-date".format(repository))
+                    continue
+                if not silent and std_input("Update {} ? (yes|no) [default: no] ".format(repository), 'yellow') != 'yes':
+                    continue
+                if local('git merge --ff-only @{u}').return_code != 0:
+                    logger.error("{} has local changes that prevent from updating it".format(repository))
+                    continue
+                if repository == "Contiki-NG":
+                    local('git submodule update --init tools/cooja')
+                    remove_folder(join(COOJA_FOLDER, 'build'))  # this forces rebuilding Cooja
+                else:
+                    local('{} -m pip install -r requirements.txt'.format(executable))
+                updated.append(repository)
+                logger.debug(" > {} updated".format(repository))
+    if "Contiki-NG" in updated:
+        setup(silent=silent)
+    if "RPL Attacks Framework" in updated and not silent:
+        logger.warning("Restarting the framework...")
+        restart()
 
 
-@command(start_msg="CHECKING VERSIONS")
+@command('Information', start_msg="CHECKING VERSIONS")
 def versions(**kwargs):
     """
-    Check versions of Contiki-OS and RPL Attacks Framework.
+    Check versions of Contiki-NG and RPL Attacks Framework.
 
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    with hide(*HIDDEN_ALL):
-        with lcd(CONTIKI_FOLDER):
-            cversion = local('git --git-dir .git describe --tags --always', capture=True)
-        logger.warn("Contiki-OS: {}".format(cversion))
-        with lcd(FRAMEWORK_FOLDER):
-            cversion = local('git --git-dir .git describe --tags --always', capture=True)
-        logger.warn("RPL Attacks Framework: {}".format(cversion))
+    with settings(hide(*HIDDEN_ALL), warn_only=True):
+        for folder, repository in [(CONTIKI_FOLDER, "Contiki-NG"), (FRAMEWORK_FOLDER, "RPL Attacks Framework")]:
+            with lcd(folder):
+                version = local('git --git-dir .git describe --tags --always', capture=True)
+            # e.g. the Docker image does not include the Git repository of the framework
+            logger.info("{}: {}".format(repository, version or "unknown (not a Git repository)"))
 
 
 # **************************************** MAGICAL COMMANDS ***************************************
-@command(start_msg="STARTING THE DEMO")
+@command('Campaigns', start_msg="STARTING THE DEMO")
 def demo(**kwargs):
     """
     Prepare the example campaign 'rpl-attacks.json' contained in the 'examples' folder of the framework.
     """
-    console = kwargs.get('console')
     logger.debug(" > Copying 'rpl-attacks.json' to the experiments folder...")
     copy_files((FRAMEWORK_FOLDER, 'examples'), EXPERIMENT_FOLDER, 'rpl-attacks.json')
     logger.debug(" > Making all simulations of 'rpl-attacks.json'...")
-    make_all('rpl-attacks', **kwargs) if console is None else console.do_make_all('rpl-attacks', **kwargs)
-    if console is not None:
-       console.wait_for_task("make")
+    make_all('rpl-attacks')
+    if get_task_manager() is not None:
+        logger.info("Waiting for the experiments to be made...")
+        get_task_manager().wait()
     experiments = get_experiments('rpl-attacks', silent=True)
     del experiments['BASE']
     for name, params in sorted(experiments.items(), key=lambda x: x[0]):
@@ -786,4 +679,4 @@ def demo(**kwargs):
         with open(report, 'w') as f:
             f.write(content)
     logger.debug(" > Running all simulations of 'rpl-attacks.json'...")
-    run_all('rpl-attacks', **kwargs) if console is None else console.do_run_all('rpl-attacks', **kwargs)
+    run_all('rpl-attacks')

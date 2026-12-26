@@ -1,0 +1,44 @@
+# This workflow builds the Docker image and runs the tests of the framework in it, with each supported Python version
+
+name: build
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: docker/setup-buildx-action@v4
+    - name: Build the image with Python ${{ matrix.python-version }}
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        build-args: PYTHON_VERSION=${{ matrix.python-version }}
+        load: true
+        tags: rpl-attacks
+        # the stage with Contiki-NG, Cooja and the toolchain is the same for all the Python versions
+        cache-from: type=gha,scope=${{ matrix.python-version }}
+        cache-to: type=gha,mode=max,scope=${{ matrix.python-version }}
+    - name: Run the tests
+      run: docker run --rm rpl-attacks test
+    - name: Make and run an experiment, with its results on the host
+      run: |
+        mkdir "$RUNNER_TEMP/experiments"
+        printf '%s\n' 'make ci duration=60 blocks=hello-flood' wait 'run ci' \
+          | docker run --rm -i -v "$RUNNER_TEMP/experiments:/home/user/Experiments" rpl-attacks
+        test -s "$RUNNER_TEMP/experiments/ci/report.pdf"
+        test -O "$RUNNER_TEMP/experiments/ci/report.pdf"

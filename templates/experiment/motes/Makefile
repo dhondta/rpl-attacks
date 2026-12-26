@@ -1,17 +1,16 @@
-SRC=$(wildcard [!symbols]*.c)
-PROGS = $(patsubst %.c,%,$(SRC))
-all: $(PROGS)
+CONTIKI_PROJECT = root sensor malicious
+all: $(CONTIKI_PROJECT)
 
-CONTIKI={{ contiki }}
-TARGET={{ target }}
+CONTIKI = {{ contiki }}
+TARGET ?= {{ target }}
+
+# building blocks are written for RPL Classic (RPL Lite is Contiki-NG's default)
+MAKE_ROUTING = MAKE_ROUTING_RPL_CLASSIC
+MAKE_MAC = MAKE_MAC_CSMA
+
+# only set for the malicious mote ; this enables the constants of its building blocks in project-conf.h
+ifeq ($(MALICIOUS),1)
+CFLAGS += -DMALICIOUS=1
+endif
 
 include $(CONTIKI)/Makefile.include
-
-CONTIKI_WITH_IPV6 = 1
-UIP_CONF_IPV6=1
-CFLAGS += -DUIP_IPV6_RPL
-
-# the two following lines are aimed to reduce Contiki's size
-CFLAGS += -ffunction-sections
-LDFLAGS += -Wl,--gc-sections,--undefined=_reset_vector__,--undefined=InterruptVectors,--undefined=_copy_data_init__,--undefined=_clear_bss_init__,--undefined=_end_of_init__
-

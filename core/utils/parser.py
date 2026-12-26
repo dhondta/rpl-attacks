@@ -1,13 +1,18 @@
 # -*- coding: utf8 -*-
+import matplotlib
+matplotlib.use('Agg')  # figures are only saved to files
 import networkx
 import numpy
 from csv import DictReader, DictWriter
 from matplotlib import pyplot
-from matplotlib.patches import FancyArrowPatch
-from os.path import basename, isdir, join, normpath
+from PIL import Image
+from io import BytesIO
+from os.path import basename, isdir, join, normpath, pardir
 from re import finditer, match, MULTILINE
 from subprocess import Popen, PIPE
 
+from core.conf.constants import *
+from core.utils.helpers import read_config
 from core.utils.rpla import get_available_platforms, get_motes_from_simulation
 
 
@@ -29,6 +34,7 @@ def parsing_chain(path, logger=None):
     __convert_pcap_to_csv(path, logger)
     __convert_powertracker_log_to_csv(path, logger)
     __draw_dodag(path, logger)
+    __draw_network_evolution(path, logger)
     __draw_power_barchart(path, logger)
 
 
@@ -49,6 +55,7 @@ def __convert_pcap_to_csv(path, logger=None):
                    '-T', 'fields',
                    '-E', 'header=y',
                    '-E', 'separator=,',
+                   '-E', 'quote=d',
                    '-e', 'frame.time',
                    '-e', 'frame.len',
                    '-e', 'wpan.src64',
@@ -63,7 +70,7 @@ def __convert_pcap_to_csv(path, logger=None):
     except OSError:
         out = b"Tshark is not installed !"
         if logger:
-            logger.warn(out)
+            logger.warning(out)
     with open(join(results, 'pcap.csv'), 'wb') as f:
         f.write(out)
 
@@ -104,55 +111,111 @@ def __convert_powertracker_log_to_csv(path, logger=None):
             writer.writerow(row)
 
 
-RELATIONSHIP_REGEX = r'^\d+\s+ID\:(?P<mote_id>\d+)\s+#L\s+(?P<parent_id>\d+)\s+(?P<flag>\d+)$'
+RELATIONSHIP_REGEX = r'^(?P<time>\d+)\s+ID\:(?P<mote_id>\d+)\s+#L\s+(?P<parent_id>\d+)\s+(?P<flag>\d+)$'
+
+
+def __get_network(path):
+    """
+    This function collects the motes (from ./simulation.csc) and their changes of parent (from
+     ./data/relationships.log).
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :return: positions of the motes, colors of the motes, list of (time, mote, parent, flag)
+    """
+    with_malicious = (basename(normpath(path)) == 'with-malicious')
+    # the Y axis of Cooja points downwards
+    motes = {n: (x, -y) for n, (x, y) in sorted(get_motes_from_simulation(join(path, 'simulation.csc')).items())}
+    malicious = max(motes) if with_malicious else None
+    colors = ['green' if n == 0 else 'red' if n == malicious else 'yellow' for n in motes]
+    changes = []
+    with open(join(path, 'data', 'relationships.log')) as f:
+        for line in f:
+            m = match(RELATIONSHIP_REGEX, line.strip())
+            if m is not None:
+                changes.append(tuple(int(m.group(g)) for g in ('time', 'mote_id', 'parent_id', 'flag')))
+    return motes, colors, changes
+
+
+def __apply_change(parents, change):
+    """
+    This function updates the parents of the motes with a change ; "#L [parent] 0" means that the parent was removed.
+    """
+    _, mote, parent, flag = change
+    if flag == 1:
+        parents[mote] = parent
+    elif parents.get(mote) == parent:
+        del parents[mote]
+
+
+def __draw_network(motes, colors, parents, title=None, **kwargs):
+    """
+    This function draws the network as a PNG.
+
+    :param kwargs: keyword-arguments for pyplot.savefig
+    """
+    pyplot.clf()
+    network = networkx.DiGraph()
+    network.add_nodes_from(motes)
+    network.add_edges_from((m, p) for m, p in parents.items() if m in motes and p in motes)
+    networkx.draw(network, motes, node_color=colors, edgecolors='black', with_labels=True)
+    if title is not None:
+        pyplot.title(title)
+    pyplot.savefig(format='png', **kwargs)
 
 
 def __draw_dodag(path, logger=None):
     """
-    This function draws the DODAG (to ./results) from the list of motes (from ./simulation.csc) and the list of
-     edges (from ./data/relationships.log).
+    This function draws the final DODAG (to ./results).
 
     :param path: path to the experiment (including [with-|without-malicious])
     :param logger: logging.Logger instance
     """
     if logger:
         logger.debug(" > Drawing DODAG to PNG...")
-    pyplot.clf()
-    with_malicious = (basename(normpath(path)) == 'with-malicious')
-    data, results = join(path, 'data'), join(path, 'results')
-    with open(join(data, 'relationships.log')) as f:
-        relationships = f.read()
+    motes, colors, changes = __get_network(path)
     # first, check if the mote relationships were recorded
-    if len(relationships.strip()) == 0:
+    if len(changes) == 0:
         if logger:
-            logger.warn("Relationships log file is empty !")
+            logger.warning("Relationships log file is empty !")
         return
-    # retrieve motes and their colors
-    dodag = networkx.DiGraph()
-    motes = get_motes_from_simulation(join(path, 'simulation.csc'))
-    dodag.add_nodes_from(motes.keys())
-    colors = []
-    for n, p in motes.items():
-        x, y = p
-        dodag.node[n]['pos'] = motes[n] = (x, -y)
-        colors.append('green' if n == 0 else ('yellow' if not with_malicious or
-                                              (with_malicious and 0 < n < len(motes) - 1) else 'red'))
-    # retrieve edges from relationships.log
-    edges = {}
-    for relationship in relationships.split('\n'):
-        try:
-            d = match(RELATIONSHIP_REGEX, relationship.strip()).groupdict()
-            if int(d['flag']) == 0:
-                continue
-            mote, parent = int(d['mote_id']), int(d['parent_id'])
-            edges[mote] = parent
-        except AttributeError:
-            continue
-    # now, fill in the graph with edges
-    dodag.add_edges_from(edges.items())
-    # finally, draw the graph
-    networkx.draw(dodag, motes, node_color=colors, with_labels=True)
-    pyplot.savefig(join(results, 'dodag.png'), arrow_style=FancyArrowPatch)
+    parents = {}
+    for change in changes:
+        __apply_change(parents, change)
+    __draw_network(motes, colors, parents, fname=join(path, 'results', 'dodag.png'))
+
+
+def __draw_network_evolution(path, logger=None):
+    """
+    This function draws the evolution of the network (to ./results) as an animated GIF and as PNG's for its start and
+     its end. The duration of the simulation is divided in 100 steps ; only those with a change get a frame.
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :param logger: logging.Logger instance
+    """
+    if logger:
+        logger.debug(" > Drawing the evolution of the network...")
+    motes, colors, changes = __get_network(path)
+    name = join(path, 'results', 'wsn-{}'.format(basename(normpath(path))))
+    step = read_config(join(path, pardir)).get('duration', DEFAULTS['duration']) * 10 ** 6 // 100
+    parents, frames, i = {}, [], 0
+
+    def draw(time):
+        buffer = BytesIO()
+        __draw_network(motes, colors, parents, "{:.0f} s".format(time / 10 ** 6), fname=buffer, dpi=60)
+        frames.append(buffer)
+
+    draw(0)
+    while i < len(changes):
+        end = (changes[i][0] // step + 1) * step
+        while i < len(changes) and changes[i][0] < end:
+            __apply_change(parents, changes[i])
+            i += 1
+        draw(end)
+    for suffix, frame in [('start', frames[0]), ('end', frames[-1])]:
+        with open('{}_{}.png'.format(name, suffix), 'wb') as f:
+            f.write(frame.getvalue())
+    images = [Image.open(frame).convert('RGB') for frame in frames]
+    images[0].save('{}.gif'.format(name), save_all=True, append_images=images[1:], duration=500, loop=0)
 
 
 def __draw_power_barchart(path, logger=None):
@@ -166,33 +229,29 @@ def __draw_power_barchart(path, logger=None):
     if logger:
         logger.debug(" > Drawing power bar chart to PNG...")
     pyplot.clf()
-    items = ['on', 'tx', 'rx', 'int']
-    # aggregate power tracker measures per mote
-    data, c = {}, 0
+    # the radio is always on as Contiki-NG's CSMA has no duty cycling ; hence, ON time (still in powertracker.csv) would
+    #  only hide the other measures
+    items = ['tx', 'rx', 'int']
+    # statistics are cumulative, hence only keep the last measure of each mote
+    data = {}
     with open(join(path, 'results', 'powertracker.csv')) as f:
         for row in DictReader(f):
-            mid = int(row['mote_id'])
-            data.setdefault(mid, {i: 0.0 for i in items})
-            for i in items:
-                data[mid][i] += float(row[i + '_time'])
-            c += 1
+            monitored = float(row['monitored_time'])
+            if monitored > 0:
+                data[int(row['mote_id'])] = {i: 100 * float(row[i + '_time']) / monitored for i in items}
     n = len(data)
-    c //= n  # number of measures per mote
-    # normalize measures
-    data = {mid: {i: measure / c for i, measure in totals.items()} for mid, totals in data.items()}
     # prepare series' data for the chart
     ind = numpy.arange(n)
     series = {i: [] for i in items}
     for mid, avg in sorted(data.items(), key=lambda x: x[0]):
         for k, v in series.items():
             v.append(avg[k])
-    width = 0.5
+    width = 0.25
     plots = []
-    for s, color in zip(items, ['r', 'b', 'g', 'y']):
-        plots.append(pyplot.bar(ind, series[s], width, color=color))
+    for i, (s, color) in enumerate(zip(items, ['b', 'g', 'y'])):
+        plots.append(pyplot.bar(ind + (i - 1) * width, series[s], width, color=color))
     pyplot.title("Power tracking per mote")
-    pyplot.xticks(ind + width / 2., tuple(sorted(data.keys())))
-    pyplot.yticks(numpy.arange(0, 31, 10))
-    pyplot.ylabel("Consumed power (%)")
+    pyplot.xticks(ind, tuple(sorted(data.keys())))
+    pyplot.ylabel("Radio time (%)")
     pyplot.legend(tuple(p[0] for p in plots), tuple(i.upper() for i in items))
     pyplot.savefig(join(path, 'results', 'powertracking.png'))

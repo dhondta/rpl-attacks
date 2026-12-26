@@ -7,27 +7,16 @@ This section shows how to use the framework for making simulations and campaigns
 **1. Open the console** (you should see something like in the following screenshot)
 
 ```shell-session
-rpl-attacks$ fab console
+rpl-attacks$ make console         # with Docker
+rpl-attacks$ python3 main.py      # without Docker
 ```
 
-or
-
-```shell-session
-rpl-attacks$ python main.py
-```
-
-or
-
-```shell-session
-rpl-attacks$ python3 main.py
-```
-
-![RPL Attacks Framework console](imgs/rpl-attacks.png)
+![RPL Attacks Framework console](img/rpl-attacks.png)
 
 **2. Create a campaign of simulations**
 
 ```shell-session
-user@instant-contiki:rpl-attacks>> prepare sample-attacks
+user@host:rpl-attacks>> prepare sample-attacks
 ```
 
 **3. Go to your experiments folder** (default: `~/Experiments`) and **edit your new `sample-attacks.json`** to suit your needs
@@ -37,13 +26,13 @@ See [*How to create a campaign of simulations ?*](campaigns.md) for more informa
 **4. Make the simulations**
 
 ```shell-session
-user@instant-contiki:rpl-attacks>> make_all sample-attacks
+user@host:rpl-attacks>> make_all sample-attacks
 ```
 
 **5. Run the simulations** (multi-processed)
 
 ```shell-session
-user@instant-contiki:rpl-attacks>> run_all sample-attacks
+user@host:rpl-attacks>> run_all sample-attacks
 ```
 
 !!! tip "Status of pending tasks"
@@ -64,12 +53,19 @@ The related paths are the followings :
 
 -----
 
-## Quick Start (using `fabric`)
+## Quick Start (from the command line)
+
+Any command of the console can also be run directly:
+
+- with Docker: `make run CMD="[command] [arguments]"`
+- without Docker: `python3 main.py [command] [arguments]`
+
+The examples of this documentation use the second form. With Docker, `python3 main.py prepare test-campaign` becomes `make run CMD="prepare test-campaign"`.
 
 **1. Create a simulation campaign file from the template**
 
 ```shell-session
-rpl-attacks$ fab prepare:test-campaign
+rpl-attacks$ python3 main.py prepare test-campaign
 ```
 
 **2. Edit the simulation campaign file to suit your needs**
@@ -77,13 +73,13 @@ rpl-attacks$ fab prepare:test-campaign
 **3. Create the simulations**
 
 ```shell-session
-rpl-attacks$ fab make_all:test-campaign
+rpl-attacks$ python3 main.py make_all test-campaign
 ```
 
 **4. Run the simulations** (not multi-processed)
 
 ```shell-session
-rpl-attacks$ fab run_all:test-campaign
+rpl-attacks$ python3 main.py run_all test-campaign
 ```
 
 **5. Get the results**
@@ -105,12 +101,13 @@ The related paths are the followings :
 Open the console like before and type:
 
 ```shell-session
-user@instant-contiki:rpl-attacks>> demo
+user@host:rpl-attacks>> demo
 ```
 
-Or simply launch the `demo` command with Fabric:
+Or simply launch the `demo` command from the command line:
 
 ```shell-session
-rpl-attacks$ fab demo
+rpl-attacks$ make run CMD=demo         # with Docker
+rpl-attacks$ python3 main.py demo      # without Docker
 ```
 

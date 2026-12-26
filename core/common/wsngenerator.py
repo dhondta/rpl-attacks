@@ -101,7 +101,7 @@ def quadrants(**kwargs):
             d, k, x, y = 0, 0, 0, 0
             while not min_range < d < tx_range * 0.9 and k < 1000:
                 node_angle = randint(angle_min, angle_max) * pi / 180
-                node_range = randint(max(range_min, min_range), min(range_max, max_range))
+                node_range = randint(int(max(range_min, min_range)), int(min(range_max, max_range)))
                 # compute the coordinates and append the new node to the list
                 x, y = node_range * cos(node_angle), node_range * sin(node_angle)
                 for node in motes:

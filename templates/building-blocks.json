@@ -1,13 +1,13 @@
 /*
 
-Building blocks consist of either ContikiRPL configuration constants or single-line based source code modifications,
+Building blocks consist of either RPL Classic configuration constants or single-line based source code modifications,
  e.g. :
 
  "...": {
    "RPL_CONF_DIO_INTERVAL_MIN": 1
  }
 
- will set the configuration constant RPL_CONF_DIO_INTERVAL_MIN to 1 at the beginning of the malicious mote's code
+ will set the configuration constant RPL_CONF_DIO_INTERVAL_MIN to 1 in the malicious mote's project-conf.h, thus including for its RPL library
 
  while
 
@@ -15,7 +15,7 @@ Building blocks consist of either ContikiRPL configuration constants or single-l
    "rpl-icmp6.c": ["dag->version;", "dag->version++;"]
  }
 
- will modify rpl-icmp6.c from the ContikiRPL library at line where "dag->version;" appears to "dag->version++;"
+ will modify rpl-icmp6.c from the RPL Classic library at line where "dag->version;" appears to "dag->version++;"
 
  */
 
@@ -29,11 +29,6 @@ Building blocks consist of either ContikiRPL configuration constants or single-l
     "rpl-icmp6.c": ["dag->version;", "dag->version++;"]
   },
   "decreased-rank": {
-    "RPL_CONF_MIN_HOPRANKINC": 0,
-    "rpl-private.h": [
-      ["#define RPL_MAX_RANKINC             (7 * RPL_MIN_HOPRANKINC)", "#define RPL_MAX_RANKINC 0"],
-      ["#define INFINITE_RANK                   0xffff", "#define INFINITE_RANK 256"]
-    ],
-    "rpl-timers.c": ["rpl_recalculate_ranks();", null]
+    "rpl-icmp6.c": ["set16(buffer, pos, dag->rank);", "set16(buffer, pos, ROOT_RANK(instance));"]
   }
 }

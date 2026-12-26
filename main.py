@@ -1,7 +1,8 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-from core.console import FrameworkConsole
+import sys
 
 
 if __name__ == '__main__':
-    FrameworkConsole(parallel=False).cmdloop()
+    from core.console import main  # not at the top, as the background tasks import this file too
+    sys.exit(main())

@@ -1,11 +1,10 @@
-CONTIKI={{ contiki }}
-TARGET=cooja
+CONTIKI = {{ contiki }}
+COOJA = java -Xmx1024m --enable-native-access=ALL-UNNAMED -jar $(CONTIKI)/tools/cooja/build/libs/cooja.jar --contiki=$(CONTIKI)
 
-include $(CONTIKI)/Makefile.include
+.PHONY: run cooja
 
 run:
-	java -mx512m -jar $(CONTIKI)/tools/cooja/dist/cooja.jar -hidden=simulation.csc -contiki=$(CONTIKI) & echo $$! > .$(TASK)
+	$(COOJA) --no-gui --no-log-color --logdir=. simulation.csc
 
 cooja:
-	make simulation.csc & echo $$! > .$(TASK)
-	rm .$(TASK)
+	$(COOJA) --gui simulation.csc

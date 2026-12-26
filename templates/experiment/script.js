@@ -1,66 +1,70 @@
-// since OpenJDK 8, Rhino JS Engine is replaced by Nashorn
-// this line provides compatibility so that 'importPackage' can be used
-try { load("nashorn:mozilla_compat.js"); } catch(e) {}
-importPackage(java.io);
+// This script works with and without Cooja's GUI ; variables are globals (no 'var') when used by the functions called
+//  back by Cooja
+FileWriter = Java.type("java.io.FileWriter");
+FileOutputStream = Java.type("java.io.FileOutputStream");
+DataOutputStream = Java.type("java.io.DataOutputStream");
 
-// get plugin instances
-visualizer = mote.getSimulation().getCooja().getStartedPlugin("VisualizerScreenshot");
-powertracker = mote.getSimulation().getCooja().getStartedPlugin("PowerTracker");
+powertracker = Java.from(sim.getCooja().getStartedPlugins()).filter(function(plugin) {
+  return plugin.getClass().getSimpleName() == "PowerTracker";
+})[0];
 
-// create log file handlers
 log.log("Opening log file writers...\n");
-log_serial = new FileWriter("./data/serial.log");                // open serial log file
-log_rpl = new FileWriter("./data/rpl.log");                      // open RPL messages log file
-log_relationships = new FileWriter("./data/relationships.log");  // open mote relationships log file
-log_power = new FileWriter("./data/powertracker.log");           // open power tracker logfile
+log_serial = new FileWriter("./data/serial.log");                // serial output of the motes
+log_rpl = new FileWriter("./data/rpl.log");                      // RPL messages
+log_relationships = new FileWriter("./data/relationships.log");  // changes of parent
+log_power = new FileWriter("./data/powertracker.log");           // radio statistics
 
-// re-frame visualizer view
-visualizer.resetViewport = 1;
-visualizer.repaint();
+// Cooja's radio logger requires the GUI, hence the PCAP is written from here
+pcap = new DataOutputStream(new FileOutputStream("./data/output.pcap"));
+pcap.writeInt(0xa1b2c3d4 | 0);
+pcap.writeShort(2);
+pcap.writeShort(4);
+pcap.writeInt(0);
+pcap.writeInt(0);
+pcap.writeInt(4096);
+pcap.writeInt(195);  // LINKTYPE_IEEE802_15_4
+medium = sim.getRadioMedium();
+medium.getRadioTransmissionTriggers().addTrigger(pcap, function(event, obj) {
+  if (event.toString() != "TRANSMISSION_FINISHED") { return; }
+  var connection = medium.getLastConnection();
+  if (connection == null) { return; }
+  var packet = connection.getSource().getLastPacketTransmitted();
+  if (packet == null) { return; }
+  var data = packet.getPacketData(), start = connection.getStartTime();
+  pcap.writeInt(Math.floor(start / 1000000));
+  pcap.writeInt(start % 1000000);
+  pcap.writeInt(data.length);
+  pcap.writeInt(data.length);
+  pcap.write(data, 0, data.length);
+});
 
-// set timeout and declare variables
-TIMEOUT({{ timeout }}, log.testOK());
-var c = 0, i = 1, period = {{ sampling_period }}, screenshot = false, pad = "00000", nbr = "";
+finish = function() {
+  log_power.write(powertracker.radioStatistics(true, true, false));
+  medium.getRadioTransmissionTriggers().deleteTriggers(pcap);
+  log_serial.close();
+  log_rpl.close();
+  log_relationships.close();
+  log_power.close();
+  pcap.close();
+  log.log("File writers closed\n");
+};
 
-// now, start the test
-log.log("Starting stript...\n");
-visualizer.takeScreenshot("./data/network_" + pad + ".png", 0, 0);
-while(1) {
-  try {
-    // first, log to serial file
-    line = time + "\tID:" + id.toString() + "\t" + msg + "\n"
-    if (msg.startsWith("#L ")) {
-      log_relationships.write(line);
-      log_relationships.flush();
-      screenshot = true;
-    } else if (msg.startsWith("RPL: ")) {
-      log_rpl.write(line);
-      log_rpl.flush();
-    } else {
-      log_serial.write(line);
-      log_serial.flush();
-    }
-    YIELD();
-    // then, log power statistics
-    if (c < time) {
-      log_power.write(powertracker.radioStatistics());
-      log_power.flush();
-      if (screenshot) {
-        nbr = "" + i;
-        nbr = pad.substring(0, pad.length - nbr.length) + nbr;
-        visualizer.takeScreenshot("./data/network_" + nbr + ".png", 0, 0);
-        i += 1;
-      }
-      c += period;
-    }
-  } catch (e) {
-    log_serial.close();
-    log_rpl.close();
-    log_relationships.close();
-    log_power.close();
-    log.log("File writers closed\n");
-    if (c == 0) { log.testFailed(); } else { break; }
-    break;
+TIMEOUT({{ timeout }}, finish(); log.testOK());
+var next_sample = 0, period = {{ sampling_period }};
+
+log.log("Starting script...\n");
+while (true) {
+  var line = time + "\tID:" + id + "\t" + msg + "\n";
+  if (msg.startsWith("#L ")) {
+    log_relationships.write(line);
+  } else if (/^\[[A-Z]+ *: RPL /.test(msg)) {
+    log_rpl.write(line);
+  } else {
+    log_serial.write(line);
   }
+  if (time >= next_sample) {
+    log_power.write(powertracker.radioStatistics(true, true, false));
+    next_sample += period;
+  }
+  YIELD();
 }
-log.log("Done.");

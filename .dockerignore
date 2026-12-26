@@ -1,0 +1,10 @@
+# only include what the framework needs at run time
+*
+!core
+!docker
+!examples
+!main.py
+!requirements.txt
+!templates
+!tests
+**/__pycache__

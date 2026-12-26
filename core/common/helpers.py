@@ -6,12 +6,12 @@ import sys
 import traceback
 from jsmin import jsmin
 from json import loads
-from os import execv, execvp, geteuid, makedirs, remove
+from os import execv, execvp, geteuid, getpid, makedirs, remove
 from os.path import exists, expanduser, join, split
 from six import string_types
-from termcolor import colored
+from rich.console import Console
+from rich.text import Text
 from time import gmtime, strftime
-from collections import Counter
 
 __all__ = [
     'copy_files',
@@ -68,27 +68,22 @@ def restart(to_be_removed=None):
         execv(sys.executable, python + sys.argv)
 
 
-# ******************** SIMPLE INPUT HELPERS (FOR SUPPORT IN BOTH PYTHON 2.X AND 3.Y) *******************
+# **************************************** SIMPLE INPUT HELPER *****************************************
 def std_input(txt="Are you sure ? (yes|no) [default: no] ", color=None, choices=('yes', 'no', '')):
     """
-    This helper function is aimed to simplify user input regarding raw_input() (Python 2.X) and input()
-     (Python 3.Y).
+    This helper function asks the user for an input, until this is one of the choices.
 
     :param txt: text to be displayed at prompt
     :param color: to be used when displaying the prompt
-    :return: user input
+    :param choices: valid inputs (if empty, any input is valid)
+    :return: user input ; this is an empty string if it was interrupted or if there is no terminal
     """
-    txt = txt if color is None else colored(txt, color)
-    choices = None if not type(choices) in [list, tuple, set] or len(choices) == 0 else choices
     try:
         while True:
-            try:
-                user_input = raw_input(txt)
-            except NameError:
-                user_input = input(txt)
-            if choices is None or user_input in choices:
+            user_input = Console().input(Text(txt, style=color or ''))
+            if not choices or user_input in choices:
                 return user_input
-    except KeyboardInterrupt:
+    except (EOFError, KeyboardInterrupt):
         print('')
         return ''
 
@@ -231,52 +226,40 @@ def remove_folder(path):
 
 def replace_in_file(path, replacements, logger=None):
     """
-    This helper function performs a line replacement in the file located at 'path'.
+    This helper function performs line replacements in the file located at 'path'.
 
-    :param is_debug_flag: true if method is called from apply_debug_flag. Needed only for managing logger output
     :param path: path to the file to be altered
-    :param replacements: list of string pairs formatted as [old_line_pattern, new_line_replacement]
+    :param replacements: list of string pairs formatted as [old_line_pattern, new_line_replacement] ; the pattern is
+                          searched as is and, only if it cannot be found in the file, as a regular expression (e.g.
+                          "next_dis++;" is also a valid regular expression but with another meaning)
     :param logger: logger object, optional. If not none, used to output if replacement is successful
     """
-    tmp = path + '.tmp'
     if isinstance(replacements[0], string_types):
         replacements = [replacements]
-    regexs = []
-    for replacement in replacements:
-        try:
-            regex = re.compile(replacement[0])
-        except re.error:
-            regex = None
-        regexs.append(regex)
-    replacements_found = []
-    with open(tmp, 'w+') as nf:
-        with open(path) as of:
-            for line in of.readlines():
-                for replacement, regex in zip(replacements, regexs):
-                    # try a simple string match
-                    if replacement[0] in line:
-                        line = line.replace(replacement[0], "" if replacement[1] in (None, '') else replacement[1])
-                        replacements_found.append(replacement[0])
-                    # then try a regex match
-                    else:
-                        if regex is not None:
-                            match = regex.search(line)
-                            if match is not None:
-                                try:
-                                    line = line.replace(match.groups(0)[0], "" if replacement[1] in (None, '') else replacement[1])
-                                    replacements_found.append(match.groups(0)[0])
-                                except IndexError:
-                                    line = line.replace(match.group(), replacement[1])
-                                    replacements_found.append([match.group()])
-                                break
-                # write changed line back
-                nf.write(line)
-    sh.rm(path)
-    sh.mv(tmp, path)
-    if logger:
-        c = Counter(replacements_found)
-        for k in c.keys():
-            logger.debug("Found and replaced {} occurrence{}: \t{} ".format(c[k], ['', 's'][c[k] > 1], k))
+    with open(path) as f:
+        content = f.read()
+    for pattern, new in replacements:
+        new = new or ""
+        count = content.count(pattern)
+        if count > 0:
+            content = content.replace(pattern, new)
+        else:
+            try:
+                # if the regular expression has a group, only this is replaced
+                def repl(m):
+                    if m.re.groups == 0:
+                        return new
+                    start, end = m.start(1) - m.start(), m.end(1) - m.start()
+                    return m.group()[:start] + new + m.group()[end:]
+                content, count = re.subn(pattern, repl, content, flags=re.MULTILINE)
+            except re.error:
+                pass
+        if count == 0:
+            raise ValueError("'{}' not found in {}".format(pattern, path))
+        if logger:
+            logger.debug("Found and replaced {} occurrence{}: \t{} ".format(count, ['', 's'][count > 1], pattern))
+    with open(path, 'w') as f:
+        f.write(content)
 
 
 # **************************************** JSON-RELATED HELPER *****************************************
@@ -313,7 +296,7 @@ def make_crash_report(info=None, title=None, dest=".", filename="crash-report"):
     assert info is None or isinstance(info, dict)
     trace = traceback.format_exc()
     h = hashlib.new('MD5')
-    h.update(strftime("%Y-%m-%d %H:%M:%S", gmtime()))
+    h.update("{} {}".format(strftime("%Y-%m-%d %H:%M:%S", gmtime()), getpid()).encode())
     dest = expanduser(dest)
     if not exists(dest):
         makedirs(dest)

@@ -1,0 +1,26 @@
+#ifndef PROJECT_CONF_H_
+#define PROJECT_CONF_H_
+
+/* Print the "#L [parent] [0|1]" annotations when a mote changes its parent ;
+   script.js collects these for drawing the DODAG */
+#define LOG_CONF_WITH_ANNOTATE 1
+
+/* Debug messages of RPL ("debug" parameter of the simulation) */
+#if CONTIKI_TARGET_SKY
+#define LOG_CONF_LEVEL_RPL LOG_LEVEL_NONE /* these do not fit in the 48kB of ROM */
+#else
+#define LOG_CONF_LEVEL_RPL {{ rpl_log_level }}
+#endif
+
+/* Motes only use UDP ; this saves ROM and RAM */
+#define UIP_CONF_TCP 0
+
+/* Room for one downward route per mote at the root (the default of the MSP430 platforms is 8) */
+#define NETSTACK_MAX_ROUTE_ENTRIES {{ max_routes }}
+
+#ifdef MALICIOUS
+/* Constants set by the building blocks ; these also apply to the RPL library of the malicious mote */
+{{ constants }}
+#endif /* MALICIOUS */
+
+#endif /* PROJECT_CONF_H_ */

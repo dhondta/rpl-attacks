@@ -13,15 +13,19 @@ Building blocks are made in the JSON file located at `[RPL_ATTACKS_FRAMEWORK]/te
 The sample JSON provided in `[RPL_ATTACKS_FRAMEWORK]/templates/experiments.json` is already documented but some principles should be kept in mind, especially the "*levels of complexity*" that should be considered to get a building block work.
 
 * The building blocks are only applicable to **malicious motes** (`malicious-root.c` and `malicious-sensor.c` source files can be found in `[RPL_ATTACKS_FRAMEWORK]/experiment/motes/` but are not aimed to be directly edited as it is performed by the framework through the building blocks).
-* Always keep in mind that Contiki is a build system, thus relying on C code and Makefile's. When writing a mote and altering its working at the RPL-level, some settings can be made directly in the mote's C file but some settings/changes can also be made directly in the Contiki sources themselves. Hence, there are several ways to create building blocks such that malicious motes can be built with different features.
+* Always keep in mind that Contiki-NG is a build system, thus relying on C code and Makefile's. When writing a mote and altering its working at the RPL-level, some settings can be made directly in the mote's C file but some settings/changes can also be made directly in the Contiki sources themselves. Hence, there are several ways to create building blocks such that malicious motes can be built with different features.
 
-!!! warning "Contiki code change/restore"
+!!! warning "Contiki-NG code change"
         
-    Both altering a mote file or altering Contiki are possible in an automated way with this framework. This simply performs moves of code files or replacements in source files before compiling, then restoring Contiki state after the motes are compiled. Unless there is a bug, RPL Attacks Framework does modify Contiki while making motes but restores it afterwards.
+    Both altering a mote file or altering Contiki-NG are possible in an automated way with this framework. The code is only changed in a temporary copy of Contiki-NG that is made in the experiment's folder and removed after the motes are compiled ; your Contiki-NG folder is never modified.
+
+!!! info "RPL Classic"
+    
+    Contiki-NG has two implementations of RPL. The framework uses [RPL Classic](https://github.com/contiki-ng/contiki-ng/tree/develop/os/net/routing/rpl-classic), which comes from Contiki OS, and not RPL Lite, the default one.
 
 !!! tip "Using an external `rpl` library"
     
-    Note that using an alternative ContikiRPL library is done through an `ext_lib` parameter in a JSON of an experiment, not in building blocks.
+    Note that using an alternative RPL Classic library is done through an `ext_lib` parameter in a JSON of an experiment, not in building blocks.
 
 **RPL-related RFC References**: 6206, 6550
 
@@ -39,7 +43,7 @@ This is about altering **RPL configuration constants** and therefore, if choosin
 }
 ```
 
-Configurable constants can be found in `~/Contiki/core/net/rpl/rpl-conf.h` :
+Configurable constants can be found in `~/contiki-ng/os/net/routing/rpl-classic/rpl-conf.h` :
 
 **Constant** | **Default Value** | **Description**
 --- | --- | ---
@@ -50,22 +54,23 @@ Configurable constants can be found in `~/Contiki/core/net/rpl/rpl-conf.h` :
 `RPL_CONF_MAX_INSTANCES` | `1` | Maximum of concurrent RPL instances
 `RPL_CONF_MAX_DAG_PER_INSTANCE` | `2` | Maximum number of DAGs within an instance
 `RPL_CONF_DAO_SPECIFY_DAG` | `1` | Default DAG that should be advertised in DAO messages (depends on `RPL_MAX_DAG_PER_INSTANCE`)
-`RPL_CONF_DEFAULT_ROUTE_INFINITE_LIFETIME` | `0` | RPL Default route lifetime
+`RPL_CONF_DEFAULT_ROUTE_INFINITE_LIFETIME` | `1` | RPL Default route lifetime
 `RPL_CONF_DIO_INTERVAL_MIN` | `12` | DIO interval (n) ; 2^n ms
 `RPL_CONF_DIO_INTERVAL_DOUBLINGS` | `8` | Maximum amount of timer doublings (default gives 2^(12+8) ms = 1048.576 s)
 `RPL_CONF_DIO_REDUNDANCY` | `10` | DIO redundancy
-`RPL_CONF_DEFAULT_LIFETIME_UNIT` | `0xffff` | Granularity of time used in RPL lifetime value in seconds
-`RPL_CONF_DEFAULT_LIFETIME` | `0xff` | Default route lifetime as a multiple of the lifetime unit
+`RPL_CONF_DEFAULT_LIFETIME_UNIT` | `60` | Granularity of time used in RPL lifetime value in seconds
+`RPL_CONF_DEFAULT_LIFETIME` | `30` | Default route lifetime as a multiple of the lifetime unit
 `RPL_CONF_PREFERENCE` | `0` | DAG preference field
-`RPL_CONF_INSERT_HBH_OPTION` | `1` | RPL Hop-by-Hop extension header into packets originating from the mote
 `RPL_CONF_WITH_PROBING` | `1` | Enable RPL probing
-`RPL_CONF_PROBING_INTERVAL` | `120 * CLOCK_SECOND` | RPL probing interval
-`RPL_CONF_PROBING_EXPIRATION_TIME` | `600 * CLOCK_SECOND` | RPL probing expiration time
-`RPL_CONF_OF` | ETX (see `rpl-mrhof.c`) | Name of an rpl_of object linked into the system image, e.g., `rpl_of0`
-`RPL_CONF_INIT_LINK_METRIC` | `2` | Initial metric attributed to a link when the ETX is unknown
-`RPL_CONF_PROBING_SELECT_FUNC` | `get_probing_target(dag)` (see `rpl-timers.c`) | Function used to select the next parent to be probed
+`RPL_CONF_PROBING_INTERVAL` | `60 * CLOCK_SECOND` | RPL probing interval
+`RPL_CONF_OF_OCP` | `RPL_OCP_MRHOF` | Objective Code Point of the Objective Function to be used (`RPL_CONF_SUPPORTED_OFS` must include it)
+`RPL_CONF_DIS_INTERVAL` | `60` | Interval between DIS messages in seconds, as long as the mote did not join a DAG
+`RPL_CONF_DIS_START_DELAY` | `5` | Delay before the first DIS message in seconds
+`RPL_CONF_PROBING_SELECT_FUNC` | `get_probing_target` (see `rpl-timers.c`) | Function used to select the next parent to be probed
 `RPL_CONF_PROBING_SEND_FUNC` | With DIO | Function used to send RPL probes (with DIO or DIS)
-`RPL_CONF_PROBING_DELAY_FUNC` | `RPL_PROBING_INTERVAL/2 + random_rand() % RPL_PROBING_INTERVAL` | Function used to calculate next RPL probing interval
+`RPL_CONF_PROBING_DELAY_FUNC` | `get_probing_delay` (see `rpl-timers.c`) | Function used to calculate next RPL probing interval
+
+These constants are set in the `project-conf.h` file of the malicious mote, thus they apply to its whole firmware, including the RPL library.
 
 **Altering code**
 
@@ -83,7 +88,7 @@ If you want to **replace several lines for a same source file**, use a list, lik
 "...": {
  "rpl-private.h": [
     ["#define RPL_MAX_RANKINC             (7 * RPL_MIN_HOPRANKINC)", "#define RPL_MAX_RANKINC 0"],
-    ["#define INFINITE_RANK                   0xffff", "#define INFINITE_RANK 256"]
+    ["#define RPL_INFINITE_RANK                   0xffff", "#define RPL_INFINITE_RANK 256"]
   ],
 }
 ```
@@ -106,15 +111,16 @@ The possible keys are :
 - `rpl-ext-header.c`
 - `rpl-icmp6.c`
 - `rpl-mrhof.c`
+- `rpl-nbr-policy.c`
 - `rpl-of0.c`
 - `rpl-private.h`
 - `rpl-timers.c`
 
 !!! tip "Line replacement based on regex"
 
-    The line to be replaced (in the example above: `"dag->version;"`) could be a regular expression.
+    If it is not found as is in the file, the line to be replaced (in the example above: `"dag->version;"`) could be a regular expression.
     
-    Beware that if the line to be replaced appears several times, it will be replaced for each found instance.
+    Beware that if the line to be replaced appears several times, it will be replaced for each found instance. If it is not found at all, making the experiment fails.
 
 -----
 
@@ -124,7 +130,7 @@ Building blocks will often contain a mix of several ways to alter the code.
 
 Creating a building block can always be processed according to the following process:
 
-![Building-block Creation Process](imgs/bb-creation-process.png)
+![Building-block Creation Process](img/bb-creation-process.png)
 
 The tarting point is the **attack** you want to implement. This could be either a new or existent attack.
 
@@ -132,7 +138,7 @@ The ending point is then the new **building block**, that is, the key-value pair
 
 **1. Decompose**
 
-Decompose your attack according to ContikiRPL, that is, identifying where the attack should impact the workflow of the particular implementation of RPL in Contiki.
+Decompose your attack according to RPL Classic, that is, identifying where the attack should impact the workflow of the particular implementation of RPL in Contiki.
 
 **2. Identify**
 
@@ -184,23 +190,14 @@ For example, the building block can be the following :
 
 > **Credit**: Many thanks to [Nicolas Müller](https://github.com/mueller91), for documenting this building block and also providing a few improvements to some core modules of the framework.
 
-This attack consists of attracting traffic by advertising a low rank. This building block is made the following way:
-- Set `RPL_CONF_MIN_HOPRANKINC` to 0. MinHopRankIncrease is the minimum increase in Rank between a node and any of its DODAG parents.
-- Set `RPL_MAX_RANKINC` to 0, instead of `7 * RPL_MIN_HOPRANKINC`. Thus, our malicious node will now advertise the parent's rank, incremented by any value between the min and max rank increase values, both of which we just set to 0. Thus, it'll advertise the same rank as its parent.
-- Set `INFINITE_RANK` to 256, which will limit the node's rank to no more than 256 (which is comparatively low).
-- Remove the function call to `rpl_recalculate_ranks`, which normally is called periodically and is responsible to remove parents whose rank is lower than you own. Since we artificially limit our rank to 256, we must make sure not to drop parents with a larger rank, since this would isolate us.
- 
+This attack consists of attracting traffic by advertising a low rank. In `rpl-icmp6.c`, the function `dio_output` writes the rank of the mote (`dag->rank`) in the DIO messages. The malicious mote advertises the rank of the root (`ROOT_RANK(instance)`) instead, while its own rank remains unchanged, so that it still has a parent to forward the traffic to. Motes that are not in the range of the root then prefer the malicious mote to legitimate ones.
 
 ```json
 ...
-"decreased-rank": {
-    "RPL_CONF_MIN_HOPRANKINC": 0,
-    "rpl-private.h": [
-      ["#define RPL_MAX_RANKINC             (7 * RPL_MIN_HOPRANKINC)", "#define RPL_MAX_RANKINC 0"],
-      ["#define INFINITE_RANK                   0xffff", "#define INFINITE_RANK 256"]
-    ],
-    "rpl-timers.c": ["rpl_recalculate_ranks();", null]
+  "decreased-rank": {
+    "rpl-icmp6.c": ["set16(buffer, pos, dag->rank);", "set16(buffer, pos, ROOT_RANK(instance));"]
   }
 ...
 ```
 
+With Contiki OS, this attack was made by altering `RPL_CONF_MIN_HOPRANKINC`, `RPL_MAX_RANKINC` and `INFINITE_RANK`, which has no effect with Contiki-NG.
