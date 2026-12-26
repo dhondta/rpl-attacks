@@ -1,10 +1,8 @@
 # -*- coding: utf8 -*-
-from fabric.api import hide, lcd, local, settings
 from inspect import getmembers, isfunction
-from os import chmod, listdir, makedirs
+from os import chmod
 from os.path import abspath, basename, dirname, exists, expanduser, join, split, splitext
-from re import match, IGNORECASE
-from sys import modules
+from sys import executable, modules
 from terminaltables import SingleTable
 from time import sleep
 
@@ -141,7 +139,7 @@ def cooja(name, with_malicious=True, **kwargs):
     motes_before = get_motes_from_simulation(join(sim_path, 'simulation.csc'), as_dictionary=True)
     with hide(*HIDDEN_ALL):
         with lcd(sim_path):
-            local("make cooja TASK={}".format(kwargs.get('task', "cooja")))
+            local("make cooja CONTIKI={} TASK={}".format(CONTIKI_FOLDER, kwargs.get('task', "cooja")))
     motes_after = get_motes_from_simulation(join(sim_path, 'simulation.csc'), as_dictionary=True)
     # if there was a change, update the other simulation in this experiment
     if len(set(motes_before.items()) & set(motes_after.items())) > 0:
@@ -170,12 +168,16 @@ def __make(name, ask=True, **kwargs):
     global reuse_bin_path
     set_logging(kwargs.get('loglevel'))
     path = kwargs['path']
+    if not check_contiki():
+        logger.error("Contiki-NG not found at '{}' ; see command 'config'".format(CONTIKI_FOLDER))
+        logger.critical("Make aborted.")
+        return False
     logger.debug(" > Validating parameters...")
     params = validated_parameters(kwargs)
     ext_lib = params.get("ext_lib")
     if ext_lib and not exists(ext_lib):
         logger.error("External library does not exist !")
-        logger.critical("Make aborded.")
+        logger.critical("Make aborted.")
         return False
     logger.debug(" > Creating simulation...")
     # create experiment's directories
@@ -187,7 +189,7 @@ def __make(name, ask=True, **kwargs):
                ('motes/{}.c'.format(params["mtype_root"]), 'motes/root.c'),
                ('motes/{}.c'.format(params["mtype_sensor"]), 'motes/sensor.c'),
                ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'),
-               'motes/Makefile', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
+               'motes/Makefile', 'motes/project-conf.h', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
     # create experiment's files from templates then clean the templates folder
     replacements = render_templates(path, **params)
     # then clean the temporary folder with templates
@@ -203,23 +205,21 @@ def __make(name, ask=True, **kwargs):
         with_malicious = join(path, 'with-malicious', 'motes')
         without_malicious = join(path, 'without-malicious', 'motes')
         contiki = join(with_malicious, split(CONTIKI_FOLDER)[-1])
-        contiki_ip, contiki_rpl = join(contiki, 'core', 'net', 'ip'), join(contiki, 'core', 'net', 'rpl')
-        # copy a reduced version of Contiki where the debug flags can be set for RPL files set in DEBUG_FILES
+        contiki_rpl = join(contiki, RPL_FOLDER)
+        # copy a reduced version of Contiki-NG where the building blocks can modify the RPL library
         copy_folder(CONTIKI_FOLDER, with_malicious,
                     includes=get_contiki_includes(params["target"], params["malicious_target"]))
-        apply_debug_flags(contiki_rpl, debug=['NONE', 'PRINT'][params["debug"]])
         with lcd(with_malicious):
             # first, compile root and sensor mote types
             croot, csensor = 'root.{}'.format(params["target"]), 'sensor.{}'.format(params["target"])
             if reuse_bin_path is None or reuse_bin_path == with_malicious:
                 logger.debug(" > Making '{}'...".format(croot))
-                stderr(local)("make root CONTIKI={}".format(contiki), capture=True)
+                stderr(local)("make {} CONTIKI={} TARGET={}".format(croot, contiki, params["target"]), capture=True)
                 logger.debug(" > Making '{}'...".format(csensor))
-                stderr(local)("make sensor CONTIKI={}".format(contiki), capture=True)
-                # here, files are moved ; otherwise, 'make clean' would also remove *.z1
-                move_files(with_malicious, without_malicious, croot, csensor)
+                stderr(local)("make {} CONTIKI={} TARGET={}".format(csensor, contiki, params["target"]), capture=True)
+                copy_files(join(with_malicious, 'build', params["target"]), without_malicious, croot, csensor)
                 # after compiling, clean artifacts
-                local('make clean')
+                remove_folder(join(with_malicious, 'build'))
                 remove_files(with_malicious, 'root.c', 'sensor.c')
             else:
                 copy_files(reuse_bin_path, without_malicious, croot, csensor)
@@ -230,13 +230,11 @@ def __make(name, ask=True, **kwargs):
                 copy_folder(ext_lib, contiki_rpl)
             apply_replacements(contiki_rpl, replacements)
             logger.debug(" > Making '{}'...".format(malicious))
-            stderr(local)("make malicious CONTIKI={} TARGET={}"
-                          .format(contiki, params["malicious_target"]), capture=True)
-            # temporary move compiled malicious mote, clean the compilation artifacts, move the malicious mote back
-            #  from the temporary location and copy compiled root and sensor motes
-            move_files(with_malicious, without_malicious, malicious)
-            local('make clean')
-            move_files(without_malicious, with_malicious, malicious)
+            stderr(local)("make {} CONTIKI={} TARGET={} MALICIOUS=1"
+                          .format(malicious, contiki, params["malicious_target"]), capture=True)
+            copy_files(join(with_malicious, 'build', params["malicious_target"]), with_malicious, malicious)
+            # clean the compilation artifacts and copy compiled root and sensor motes
+            remove_folder(join(with_malicious, 'build'))
             copy_files(without_malicious, with_malicious, croot, csensor)
             # finally, remove compilation sources
             remove_files(with_malicious, 'malicious.c')
@@ -278,20 +276,17 @@ def __remake(name, build=False, **kwargs):
     templates = get_path(path, 'templates', create=True)
     get_path(templates, 'motes', create=True)
     copy_files((TEMPLATES_FOLDER, 'experiment'), templates,
-               ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'))
+               ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'), 'motes/project-conf.h')
     # recreate malicious C file from template and clean the temporary template
     replacements = render_templates(path, only_malicious=True, **params)
     # then clean the temporary folder with templates
     remove_folder(templates)
-    # move the report.md file (rendered in each simulation folder) to the experiment folder
-    move_files(join(path, 'with-malicious'), path, 'report.md')
-    remove_files(join(path, 'without-malicious'), 'report.md')
     # now recompile
     with settings(hide(*HIDDEN_ALL), warn_only=True):
         with_malicious = join(path, 'with-malicious', 'motes')
         without_malicious = join(path, 'without-malicious', 'motes')
         contiki = join(with_malicious, split(CONTIKI_FOLDER)[-1])
-        contiki_ip, contiki_rpl = join(contiki, 'core', 'net', 'ip'), join(contiki, 'core', 'net', 'rpl')
+        contiki_rpl = join(contiki, RPL_FOLDER)
         with lcd(with_malicious):
             malicious = 'malicious.{}'.format(params["malicious_target"])
             croot, csensor = 'root.{}'.format(params["target"]), 'sensor.{}'.format(params["target"])
@@ -303,19 +298,20 @@ def __remake(name, build=False, **kwargs):
             apply_replacements(contiki_rpl, replacements)
             if build:
                 logger.debug(" > Building '{}'...".format(malicious))
-                stderr(local)("sudo make malicious.upload CONTIKI={} TARGET={}".format(contiki,
-                                                                                       params["malicious_target"]))
+                stderr(local)("make {} CONTIKI={} TARGET={} MALICIOUS=1"
+                              .format(malicious, contiki, params["malicious_target"]))
+                stderr(local)("sudo env PATH=\"$PATH\" make malicious.upload CONTIKI={} TARGET={} MALICIOUS=1"
+                              .format(contiki, params["malicious_target"]))
                 build = get_path(path, 'build', create=True)
-                move_files(with_malicious, build, 'tmpimage.ihex')
-                copy_files(with_malicious, build, malicious)
+                move_files(with_malicious, build, 'tmpimage.ihex', 'malicious.ihex')
+                copy_files(join(with_malicious, 'build', params["malicious_target"]), build, malicious)
             else:
                 logger.debug(" > Making '{}'...".format(malicious))
-                stderr(local)("make malicious CONTIKI={} TARGET={}".format(contiki, params["malicious_target"]),
-                              capture=True)
-            move_files(with_malicious, without_malicious, malicious)
-            local('make clean')
+                stderr(local)("make {} CONTIKI={} TARGET={} MALICIOUS=1"
+                              .format(malicious, contiki, params["malicious_target"]), capture=True)
+            copy_files(join(with_malicious, 'build', params["malicious_target"]), with_malicious, malicious)
+            remove_folder(join(with_malicious, 'build'))
             remove_files(with_malicious, 'malicious.c')
-            move_files(without_malicious, with_malicious, malicious)
             copy_files(without_malicious, with_malicious, croot, csensor)
             remove_folder(contiki)
     return "Experiment folder remade"
@@ -370,47 +366,20 @@ def __run(name, **kwargs):
     with settings(hide(*HIDDEN_ALL), warn_only=True):
         for sim in ["without", "with"]:
             sim_path = join(path, "{}-malicious".format(sim))
-            data, results = join(sim_path, 'data'), join(sim_path, 'results')
-            # the Makefile is at experiment's root ('path')
+            results = join(sim_path, 'results')
+            # the Makefile is in the folder of the simulation ('sim_path')
             logger.debug(" > Running simulation {} the malicious mote...".format(sim))
             task = kwargs.get('task', "run")
             with lcd(sim_path):
-                output = local("make run TASK={}".format(task), capture=True)
+                output = local("make run CONTIKI={} TASK={} 2>&1".format(CONTIKI_FOLDER, task), capture=True)
             remove_files(sim_path, '.{}'.format(task))
-            error, interrupt, error_buffer = False, False, []
-            for line in output.split('\n'):
-                if line.strip().startswith("FATAL") or line.strip().startswith("ERROR"):
-                    error, interrupt = True, True
-                elif line.strip().startswith("INFO"):
-                    error = False
-                    if len(error_buffer) > 0:
-                        logger.error('Cooja error:\n' + '\n'.join(error_buffer))
-                        error_buffer = []
-                if error:
-                    error_buffer.append(line)
-            if interrupt:
-                logger.warn("Cooja failed to execute ; 'run' interrupted (no parsing done)")
+            if output.return_code != 0:
+                logger.error('Cooja error:\n' + '\n'.join(output.split('\n')[-30:]))
+                logger.warning("Cooja failed to execute ; 'run' interrupted (no parsing done)")
                 raise Exception("Cooja failed to execute")
-            # once the execution is over, gather the screenshots into a single GIF and keep the first and
-            #  the last screenshots ; move these to the results folder
-            logger.debug(" > Gathering screenshots in an animated GIF...")
-            with lcd(data):
-                local('convert -delay 10 -loop 0 network*.png wsn-{}-malicious.gif'.format(sim), capture=True)
-            network_images = {int(fn.split('.')[0].split('_')[-1]): fn for fn in listdir(data)
-                              if fn.startswith('network_')}
-            move_files(data, results, 'wsn-{}-malicious.gif'.format(sim))
-            if len(network_images) > 0:
-                net_start_old = network_images[min(network_images.keys())]
-                net_start, ext = splitext(net_start_old)
-                net_start_new = 'wsn-{}-malicious_start{}'.format(sim, ext)
-                net_end_old = network_images[max(network_images.keys())]
-                net_end, ext = splitext(net_end_old)
-                net_end_new = 'wsn-{}-malicious_end{}'.format(sim, ext)
-                move_files(data, results, (net_start_old, net_start_new), (net_end_old, net_end_new))
-                remove_files(data, *network_images.values())
-            # then start the parsing functions to derive more results
+            # once the execution is over, start the parsing functions to derive the results
             parsing_chain(sim_path, logger)
-            move_files(sim_path, results, 'COOJA.log')
+            move_files(sim_path, results, 'COOJA.testlog')
         # finally, generate the PDF report
         generate_report(path, REPORT_THEME)
     return "Both Cooja executions succeeded"
@@ -584,13 +553,13 @@ def list(item_type, **kwargs):
 
 
 # ***************************************** SETUP COMMANDS ****************************************
-@command(examples=["/opt/contiki", "~/contiki ~/Documents/experiments"],
+@command(examples=["/opt/contiki-ng", "~/contiki-ng ~/Documents/experiments"],
          start_msg="CREATING CONFIGURATION FILE AT '~/.rpl-attacks.conf'")
-def config(contiki_folder='~/contiki', experiments_folder='~/Experiments', silent=False, **kwargs):
+def config(contiki_folder='~/contiki-ng', experiments_folder='~/Experiments', silent=False, **kwargs):
     """
     Create a new configuration file at ~/.rpl-attacks.conf.
 
-    :param contiki_folder: Contiki folder
+    :param contiki_folder: Contiki-NG folder
     :param experiments_folder: experiments folder
     :param silent: run command silently
     :param kwargs: simulation keyword arguments (see the documentation for more information)
@@ -612,10 +581,10 @@ def test(**kwargs):
     with settings(warn_only=True):
         print(FRAMEWORK_FOLDER)
         with lcd(FRAMEWORK_FOLDER):
-            local("python -m unittest -v tests")
+            local("{} -m unittest -v tests".format(executable))
 
 
-@command(start_msg="SETTING UP OF THE FRAMEWORK", requires_sudo=True)
+@command(start_msg="SETTING UP OF THE FRAMEWORK")
 def setup(silent=False, **kwargs):
     """
     Setup the framework.
@@ -623,139 +592,94 @@ def setup(silent=False, **kwargs):
     :param silent: run command silently
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    recompile = False
-    # adapt RPL debug mode
-    modify_rpl_debug(CONTIKI_FOLDER)
-    # install Cooja modifications
-    if not check_cooja(COOJA_FOLDER):
-        logger.debug(" > Installing Cooja add-ons...")
-        # modify Cooja.java and adapt build.xml and ~/.cooja.user.properties
-        modify_cooja(COOJA_FOLDER)
-        update_cooja_build(COOJA_FOLDER)
-        update_cooja_user_properties()
-        recompile = True
-    # install VisualizerScreenshot plugin in Cooja
-    visualizer = join(COOJA_FOLDER, 'apps', 'visualizer_screenshot')
-    if not exists(visualizer):
-        logger.debug(" > Installing VisualizerScreenshot Cooja plugin...")
-        copy_folder('src/visualizer_screenshot', visualizer)
-        recompile = True
-    # recompile Cooja for making the changes take effect
-    if recompile:
-        with hide(*HIDDEN_ALL):
-            with lcd(CONTIKI_FOLDER):
-                local('git submodule update --init')
-            with lcd(COOJA_FOLDER):
-                logger.debug(" > Recompiling Cooja...")
-                for cmd in ["clean", "jar"]:
-                    output = local("ant {}".format(cmd), capture=True)
-                    info, error = False, False
-                    for line in output.split('\n'):
-                        if line.strip() == "":
-                            info, error = False, False
-                        elif line.startswith("BUILD"):
-                            info, error = "SUCCESSFUL" in line, "FAILED" in line
-                        if info or error:
-                            getattr(logger, "debug" if info else "error" if error else "warn")(line)
+    if not check_contiki():
+        logger.error("Contiki-NG not found at '{}' ; see command 'config'".format(CONTIKI_FOLDER))
+        return
+    # build Cooja ; it is a Git submodule of Contiki-NG and is used as is
+    if not exists(join(COOJA_FOLDER, 'gradlew')):
+        logger.debug(" > Getting Cooja...")
+        with lcd(CONTIKI_FOLDER):
+            stderr(local)('git submodule update --init tools/cooja')
+    if not check_cooja():
+        logger.debug(" > Building Cooja...")
+        with lcd(COOJA_FOLDER):
+            stderr(local)('./gradlew --no-daemon jar')
     else:
         logger.debug(" > Cooja is up-to-date")
-    # install imagemagick
-    with hide(*HIDDEN_ALL):
-        imagemagick_apt_output = local('apt-cache policy imagemagick', capture=True)
-        if 'Unable to locate package' in imagemagick_apt_output:
-            logger.debug(" > Installing imagemagick package...")
-            local('sudo apt-get install imagemagick -y &')
-        else:
-            logger.debug(" > Imagemagick is installed")
-    # create a new desktop shortcut for the framework
+    # create desktop shortcuts for the framework and the Cooja simulator
     desktop = expanduser('~/Desktop')
-    shortcut = join(desktop, 'rpl-attacks-framework.desktop')
     if not exists(desktop):
-        makedirs(desktop)
-    if not exists(shortcut):
-        with hide(*HIDDEN_ALL):
-            local('sudo cp {} /usr/share/icons/hicolor/scalable/apps/'
-                  .format(join(FRAMEWORK_FOLDER, 'src/rpla-icon.png')))
-            local('sudo gtk-update-icon-cache /usr/share/icons/hicolor')
-        with open(shortcut, 'w+') as f:
-            f.write(SHORTCUT_RPLA.format(path=abspath(FRAMEWORK_FOLDER)))
-        with hide(*HIDDEN_ALL):  # (Ubuntu 18.04 fix to automatically trust the new shortcut)
-            local('gio set {} "metadata::trusted" yes'.format(shortcut))
+        return
+    for name, filename, content in [("RPLA", 'rpl-attacks-framework.desktop', SHORTCUT_RPLA),
+                                    ("Cooja", 'cooja-simulator.desktop', SHORTCUT_COOJA)]:
+        shortcut = join(desktop, filename)
+        if exists(shortcut):
+            logger.debug(" > Desktop shortcut for {} already exists".format(name))
+            continue
+        with open(shortcut, 'w') as f:
+            f.write(content.format(path=abspath(FRAMEWORK_FOLDER)))
         chmod(shortcut, int('775', 8))
-        logger.debug(" > Desktop shortcut for RPLA created")
-    else:
-        logger.debug(" > Desktop shortcut for RPLA already exists")
-    # create a new desktop shortcut for the Cooja simulator
-    shortcut = join(desktop, 'cooja-simulator.desktop')
-    if not exists(shortcut):
-        with hide(*HIDDEN_ALL):
-            local('sudo cp {} /usr/share/icons/hicolor/scalable/apps/'
-                  .format(join(FRAMEWORK_FOLDER, 'src/cooja-icon.png')))
-            local('sudo gtk-update-icon-cache /usr/share/icons/hicolor')
-        with open(shortcut, 'w+') as f:
-            f.write(SHORTCUT_COOJA.format(path=join(CONTIKI_FOLDER, "tools", "cooja", "build")))
-        with hide(*HIDDEN_ALL):  # (Ubuntu 18.04 fix to automatically trust the new shortcut)
+        with settings(hide(*HIDDEN_ALL), warn_only=True):  # (automatically trust the new shortcut on Ubuntu)
             local('gio set {} "metadata::trusted" yes'.format(shortcut))
-        chmod(shortcut, int('775', 8))
-        logger.debug(" > Desktop shortcut for Cooja created")
-    else:
-        logger.debug(" > Desktop shortcut for Cooja already exists")
+        logger.debug(" > Desktop shortcut for {} created".format(name))
 
 
-@command(start_msg="UPDATING CONTIKI-OS AND RPL ATTACKS FRAMEWORK")
+@command(start_msg="UPDATING CONTIKI-NG AND RPL ATTACKS FRAMEWORK")
 def update(silent=False, **kwargs):
     """
-    Update Contiki-OS and RPL Attacks Framework.
+    Update Contiki-NG and RPL Attacks Framework. Only fast-forward updates of the current branches are made, so that
+     local changes are never lost.
 
     :param silent: run command silently
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
-    updated = False
-    for folder, repository in zip([CONTIKI_FOLDER, FRAMEWORK_FOLDER], ["Contiki-OS", "RPL Attacks Framework"]):
-        with hide(*HIDDEN_ALL):
+    updated = []
+    for folder, repository in zip([CONTIKI_FOLDER, FRAMEWORK_FOLDER], ["Contiki-NG", "RPL Attacks Framework"]):
+        with settings(hide(*HIDDEN_ALL), warn_only=True):
             with lcd(folder):
-                if "Could not resolve proxy" in local('git fetch --all', capture=True):
-                    logger.error("Update failed ; please check your proxy settings")
-                    break
-                uptodate = "branch is up-to-date" in local('git checkout master', capture=True).strip().split('\n')[-1]
-                if not uptodate:
-                    req_exists = exists("requirements.txt")
-                    if req_exists:
-                        req_md5 = hash_file("requirements.txt")
-                    logger.warn("You are about to loose any custom change made to {} ;".format(repository))
-                    if silent or std_input("Proceed anyway ? (yes|no) [default: no] ", 'yellow') == 'yes':
-                        local('git submodule update --init')
-                        local('git fetch --all')
-                        local('git reset --hard origin/master')
-                        local('git pull')
-                        if req_exists and hash_file("requirements.txt") != req_md5:
-                            local('pip install -r requirements.txt')
-                        updated = True
-            if repository == "RPL Attacks Framework":
-                remove_files(folder, "Vagrantfile")
-                remove_folder(join(folder, "provisioning"))
-            logger.debug(" > {} {}".format(repository, ["updated", "already up-to-date"][uptodate]))
-    if updated:
-        setup(silent)
-        if not silent:
-            logger.warn("Restarting the framework...")
-            restart(PIDFILE)
+                if local('git fetch').return_code != 0:
+                    logger.error("Update of {} failed ; please check your network and proxy settings".format(repository))
+                    continue
+                behind = local('git rev-list --count HEAD..@{u}', capture=True)
+                if behind.return_code != 0:
+                    logger.warning("{} is not on a branch that follows a remote one ; not updated".format(repository))
+                    continue
+                if behind == '0':
+                    logger.debug(" > {} already up-to-date".format(repository))
+                    continue
+                if not silent and std_input("Update {} ? (yes|no) [default: no] ".format(repository), 'yellow') != 'yes':
+                    continue
+                if local('git merge --ff-only @{u}').return_code != 0:
+                    logger.error("{} has local changes that prevent from updating it".format(repository))
+                    continue
+                if repository == "Contiki-NG":
+                    local('git submodule update --init tools/cooja')
+                    remove_folder(join(COOJA_FOLDER, 'build'))  # this forces rebuilding Cooja
+                else:
+                    local('{} -m pip install -r requirements.txt'.format(executable))
+                updated.append(repository)
+                logger.debug(" > {} updated".format(repository))
+    if "Contiki-NG" in updated:
+        setup(silent=silent)
+    if "RPL Attacks Framework" in updated and not silent:
+        logger.warning("Restarting the framework...")
+        restart(PIDFILE)
 
 
 @command(start_msg="CHECKING VERSIONS")
 def versions(**kwargs):
     """
-    Check versions of Contiki-OS and RPL Attacks Framework.
+    Check versions of Contiki-NG and RPL Attacks Framework.
 
     :param kwargs: simulation keyword arguments (see the documentation for more information)
     """
     with hide(*HIDDEN_ALL):
         with lcd(CONTIKI_FOLDER):
             cversion = local('git --git-dir .git describe --tags --always', capture=True)
-        logger.warn("Contiki-OS: {}".format(cversion))
+        logger.warning("Contiki-NG: {}".format(cversion))
         with lcd(FRAMEWORK_FOLDER):
             cversion = local('git --git-dir .git describe --tags --always', capture=True)
-        logger.warn("RPL Attacks Framework: {}".format(cversion))
+        logger.warning("RPL Attacks Framework: {}".format(cversion))
 
 
 # **************************************** MAGICAL COMMANDS ***************************************

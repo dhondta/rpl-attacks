@@ -15,7 +15,6 @@ __all__ = [
     'CONTIKI_FOLDER',
     'COOJA_FOLDER',
     'CRASH_REPORT_DATA',
-    'DEBUG_FILES',
     'DEFAULTS',
     'DOCSERVER_PORT',
     'EXPERIMENT_FOLDER',
@@ -23,7 +22,9 @@ __all__ = [
     'FRAMEWORK_FOLDER',
     'MIN_TERM_SIZE',
     'PIDFILE',
+    'PLATFORMS',
     'REPORT_THEME',
+    'RPL_FOLDER',
     'SHORTCUT_RPLA',
     'SHORTCUT_COOJA',
     'TASK_EXPIRATION',
@@ -38,7 +39,7 @@ confparser.read(expanduser('~/.rpl-attacks.conf'))
 try:
     CONTIKI_FOLDER = abspath(expanduser(confparser.get("RPL Attacks Framework Configuration", "contiki_folder")))
 except (configparser.NoOptionError, configparser.NoSectionError):
-    CONTIKI_FOLDER = expanduser('~/contiki')
+    CONTIKI_FOLDER = expanduser('~/contiki-ng')
 COOJA_FOLDER = join(CONTIKI_FOLDER, "tools", "cooja")
 try:
     EXPERIMENT_FOLDER = abspath(expanduser(confparser.get("RPL Attacks Framework Configuration", "experiments_folder")))
@@ -51,45 +52,28 @@ FRAMEWORK_FOLDER = join(dirname(__file__), pardir, pardir)
 TEMPLATES_FOLDER = join(FRAMEWORK_FOLDER, "templates")
 PIDFILE = '/tmp/rpla.pid'
 
-# Contiki template list of includes for specific mote target compilation (subfolders for 'dev', 'cpu', 'platform'
-#  are determined based on the specified target).
-# This is used for copying a minimal part of Contiki to an experiment folder for compiling custom malicious mote.
+# Path to the RPL library that the building blocks modify, relative to Contiki-NG's folder
+RPL_FOLDER = join("os", "net", "routing", "rpl-classic")
+
+# List of files and folders for copying a minimal part of Contiki-NG to an experiment folder for compiling a custom
+#  malicious mote ('{}' is the target, '-' excludes an item from the content of its folder)
 CONTIKI_FILES = [
-    "core",
-    "dev/{}",
-    "platform/{}",
-    "cpu/{}",
+    "os",
+    "arch/dev",
+    "arch/cpu/msp430",
+    "arch/platform/{}",
+    "Makefile.dir-variables",
+    "Makefile.embedded",
+    "Makefile.help",
+    "Makefile.identify-target",
     "Makefile.include",
+    "Makefile.tools",
     "tools",
-    "-tools/code-style",
-    "-tools/coffee-manager",
-    "-tools/collect-view",
     "-tools/cooja",
-    "-tools/csc",
-    "-tools/cygwin",
-    "-tools/mspsim",
-    "-tools/powertrace",
-    "-tools/release-tools",
-    "-tools/wpcapslip",
-    "-tools/avr-makecoffeedata",
-    "-tools/avr-makefsdata",
-    "-tools/avr-make-symbols",
 ]
 
-# This is the list of files to be edited for changing the debug flag at compilation time
-#
-# WARNING: Interesting debug messages are essentially found in the following files:
-#           - rpl.c
-#           - rpl-dag.c
-#           - rpl-dag-root.c
-#           - rpl-icmp6.c
-#           - rpl-timers.c
-#          If using several of them, memory overflow error can be thrown, e.g. with the Sky mote, and a fix should
-#           ba applied in Makefile if more debugging is required.
-#          See e.g. http://stackoverflow.com/questions/27818056/contiki-os-rom-partition
-#                   http://lists.cetic.be/pipermail/6lbr-dev/2015-April/000478.html
-#
-DEBUG_FILES = ['rpl-icmp6.c']
+# Mote platforms that Cooja can emulate for the simulations
+PLATFORMS = ['sky', 'z1']
 
 # simulation default parameters
 MIN_DIST_BETWEEN_MOTES = 20.0
@@ -120,6 +104,7 @@ DEFAULTS = {
 TEMPLATES = OrderedDict([
     ("report.md", {}),
     ("motes/Makefile", {"contiki": CONTIKI_FOLDER}),
+    ("motes/project-conf.h", {}),
     ("motes/root.c", {}),
     ("motes/sensor.c", {}),
     ("motes/malicious.c", {}),
@@ -147,6 +132,7 @@ EXPERIMENT_STRUCTURE = {
         "data": {},
         "motes": {
             "Makefile": False,
+            "project-conf.h": False,
             "root.*": False,
             "sensor.*": False,
             "malicious.*": False,
@@ -192,31 +178,27 @@ TASK_EXPIRATION = 60  # seconds
 
 # Desktop shortcuts
 SHORTCUT_RPLA = """[Desktop Entry]
-Comment=Framework for building attack simulations and motes against the Contiki implementation of RPL
+Comment=Framework for building attack simulations and motes against the Contiki-NG implementation of RPL
 Terminal=true
 Name=RPL Attacks Framework
 Path={path}
-Exec=python main.py
+Exec=python3 main.py
 Type=Application
-Icon=rpla-icon
+Icon={path}/src/rpla-icon.png
 """
 
 SHORTCUT_COOJA = """[Desktop Entry]
 Encoding=UTF-8
 Version=1.0
 Type=Application
-Name=Cooja: The Contiki Network Simulator
-Icon=cooja-icon
-Path={path}
-Exec=/usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java -Xmx512m -Duser.language=en -classpath %s org.contikios.cooja.Cooja
+Name=Cooja: The Contiki-NG Network Simulator
+Icon={path}/src/cooja-icon.png
+Exec=java -Xmx1024m --enable-native-access=ALL-UNNAMED -jar %s --contiki=%s
 StartupNotify=false
 StartupWMClass=org-contikios-cooja-Cooja
 OnlyShowIn=Unity;
 X-UnityGenerated=true
-""" % ':'.join(join(CONTIKI_FOLDER, "tools", "cooja", p) for p in \
-    ["build", "lib/jdom.jar", "lib/log4j.jar", "lib/jsyntaxpane.jar", "lib/swingx-all-1.6.4.jar"])
-
-
+""" % (join(COOJA_FOLDER, "build", "libs", "cooja.jar"), CONTIKI_FOLDER)
 
 # PDF report CSS theme
 REPORT_THEME = join(TEMPLATES_FOLDER, "report", "default.css")

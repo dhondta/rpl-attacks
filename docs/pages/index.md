@@ -2,7 +2,7 @@
 
 This project aims to provide a simple and convenient way to generate simulations and deploy malicious motes for a Wireless Sensor Network (WSN) that uses Routing Protocol for Low-power and lossy devices (RPL) as its network layer.
 
-With this framework, it is possible to easily define campaign of simulations either redefining RPL configuration constants, modifying single lines from the ContikiRPL library or using an own external RPL library. Moreover, experiments in a campaign can be generated either based on a same or a randomized topology for each simulation.
+With this framework, it is possible to easily define campaign of simulations either redefining RPL configuration constants, modifying single lines from the RPL Classic library of [Contiki-NG](https://github.com/contiki-ng/contiki-ng) or using an own external RPL library. Moreover, experiments in a campaign can be generated either based on a same or a randomized topology for each simulation.
 
 -----
 
@@ -19,7 +19,7 @@ Here is its current literature:
 
 ## Objectives
 
-1. Automate the process of creating a simulation with Contiki's simulation tool Cooja
+1. Automate the process of creating a simulation with Contiki-NG's simulation tool Cooja
 2. Provide a convenient way to generate campaigns of simulations so that attacks can be experimentally validated
 3. Allow the user to create new attacks and building blocks
 4. Provide an interface for building the actual malicious sensor

@@ -1,7 +1,7 @@
 {
   "BASE": {
     "simulation": {
-      "number_motes": 10,
+      "number-motes": 10,
       "target": "z1",
       "duration": 300
     }

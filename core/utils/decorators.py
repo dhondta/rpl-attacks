@@ -249,7 +249,7 @@ def stderr(f):
     def wrapper(cmd, *args, **kwargs):
         if f.__name__ == 'local':
             kwargs['capture'] = True
-        out = f(cmd + ' 2>&1 /dev/null', *args, **kwargs)
+        out = f(cmd + ' 2>&1', *args, **kwargs)
         if out is not None and out.return_code != 0:
             filtered = []
             for line in out.split('\n'):

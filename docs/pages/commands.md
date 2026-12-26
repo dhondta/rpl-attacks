@@ -1,6 +1,6 @@
 This section explains each command included in the console of the framework.
 
-Commands are used by typing **``fab [command here]``** (e.g. ``fab launch:hello-flood``) or in the framework's console (e.g. ``launch hello-flood``).
+Commands are used by typing **``python3 main.py [command here]``** (e.g. ``python3 main.py run hello-flood``) or in the framework's console (e.g. ``run hello-flood``).
 
 ## Maintenance
 
@@ -8,7 +8,7 @@ Commands are used by typing **``fab [command here]``** (e.g. ``fab launch:hello-
 
 > This will create a configuration file with the given parameters at `~/.rpl-attacks.conf`.
 >
->  `contiki_folder`: path to Contiki installation [default: ~/contiki]
+>  `contiki_folder`: path to Contiki-NG installation [default: ~/contiki-ng]
 >
 >  `experiments_folder`: path to your experiments [default: Experiments]
 
@@ -20,7 +20,7 @@ Commands are used by typing **``fab [command here]``** (e.g. ``fab launch:hello-
 
 - **`setup`**
 
-> This will setup Contiki, Cooja and upgrade `msp430-gcc` for RPL Attacks.
+> This will build Cooja and create desktop shortcuts.
 
 - **`status`**
 
@@ -32,11 +32,11 @@ Commands are used by typing **``fab [command here]``** (e.g. ``fab launch:hello-
 
 - **`update`**
 
-> This will attempt to update Git repositories of Contiki-OS and RPL Attacks Framework.
+> This will attempt to update Git repositories of Contiki-NG and RPL Attacks Framework. Only fast-forward updates of the current branches are made, so that local changes are never lost.
 
 - **`versions`**
 
-> This will display the versions of Contiki-OS and RPL Attacks Framework.
+> This will display the versions of Contiki-NG and RPL Attacks Framework.
 
 
 ## Simulation

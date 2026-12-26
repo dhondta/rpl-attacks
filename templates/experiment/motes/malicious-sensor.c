@@ -26,96 +26,43 @@
  * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
  * SUCH DAMAGE.
  *
- * This file is part of the Contiki operating system.
+ * This file is part of the Contiki-NG operating system.
  *
  */
 
 #include "contiki.h"
-#include "contiki-lib.h"
-#include "contiki-net.h"
+#include "net/ipv6/simple-udp.h"
+#include "net/ipv6/uip-ds6.h"
+#include "net/routing/routing.h"
+#include "sys/log.h"
 
-#include <string.h>
+#define LOG_MODULE "App"
+#define LOG_LEVEL LOG_LEVEL_INFO
 
-#define DEBUG DEBUG_FULL
-#include "net/ip/uip-debug.h"
-#include "dev/watchdog.h"
-#include "dev/leds.h"
-#include "net/rpl/rpl.h"
-#include "dev/button-sensor.h"
-#include "debug.h"
+#define UDP_PORT 3000
 
-#define UIP_IP_BUF   ((struct uip_ip_hdr *)&uip_buf[UIP_LLH_LEN])
-#define UIP_UDP_BUF  ((struct uip_udp_hdr *)&uip_buf[uip_l2_l3_hdr_len])
-#define UDP_IP_BUF   ((struct uip_udpip_hdr *)&uip_buf[UIP_LLH_LEN])
-#define MAX_PAYLOAD_LEN 120
-
-{{ constants }}
-
-static struct uip_udp_conn *server_conn;
-static char buf[MAX_PAYLOAD_LEN];
-static uint16_t len;
+static struct simple_udp_connection udp_conn;
 /*---------------------------------------------------------------------------*/
-PROCESS(sensor_process, "Malicious sensor process");
-AUTOSTART_PROCESSES(&sensor_process);
+PROCESS(malicious_sensor_process, "malicious sensor");
+AUTOSTART_PROCESSES(&malicious_sensor_process);
 /*---------------------------------------------------------------------------*/
-#if (BUTTON_SENSOR_ON && (DEBUG==DEBUG_PRINT))
-static void print_stats() {
-  PRINTF("tl=%lu, ts=%lu, bs=%lu, bc=%lu\n",
-         RIMESTATS_GET(toolong), RIMESTATS_GET(tooshort),
-         RIMESTATS_GET(badsynch), RIMESTATS_GET(badcrc));
-  PRINTF("llrx=%lu, lltx=%lu, rx=%lu, tx=%lu\n", RIMESTATS_GET(llrx),
-         RIMESTATS_GET(lltx), RIMESTATS_GET(rx), RIMESTATS_GET(tx));
-}
-#endif
-/*---------------------------------------------------------------------------*/
-static void print_local_addresses(void) {
-  int i;
-  uint8_t state;
-
-  PRINTF("Malicious sensor IPv6 addresses:\n");
-  for(i = 0; i < UIP_DS6_ADDR_NB; i++) {
-    state = uip_ds6_if.addr_list[i].state;
-    if(uip_ds6_if.addr_list[i].isused && (state == ADDR_TENTATIVE || state
-        == ADDR_PREFERRED)) {
-      PRINTF("  ");
-      PRINT6ADDR(&uip_ds6_if.addr_list[i].ipaddr);
-      PRINTF("\n");
-      if(state == ADDR_TENTATIVE) {
-        uip_ds6_if.addr_list[i].state = ADDR_PREFERRED;
-      }
-    }
-  }
+static void
+udp_rx_callback(struct simple_udp_connection *c,
+                const uip_ipaddr_t *sender_addr, uint16_t sender_port,
+                const uip_ipaddr_t *receiver_addr, uint16_t receiver_port,
+                const uint8_t *data, uint16_t datalen)
+{
+  /* messages addressed to the malicious mote are ignored */
 }
 /*---------------------------------------------------------------------------*/
- static void
- tcpip_handler(void)
- {
-   static int seq_id;
-   char buf[MAX_PAYLOAD_LEN];
-   if(uip_newdata()) {
-	/*do something...*/
-   }
- }
-
-/*---------------------------------------------------------------------------*/
-  PROCESS_THREAD(sensor_process, ev, data) {
+PROCESS_THREAD(malicious_sensor_process, ev, data)
+{
   PROCESS_BEGIN();
-  PRINTF("Starting UDP server (malicious)\n");
 
-#if BUTTON_SENSOR_ON
-  PRINTF("Button 1: Print RIME stats\n");
-#endif
-  print_local_addresses();
-  server_conn = udp_new(NULL, UIP_HTONS(0), NULL);
-  udp_bind(server_conn, UIP_HTONS(3000));
-  PRINTF("Malicious sensor listening on UDP port %u\n", UIP_HTONS(server_conn->lport));
+  LOG_INFO("Starting malicious sensor\n");
+  simple_udp_register(&udp_conn, UDP_PORT, NULL, 0, udp_rx_callback);
+  LOG_INFO("Listening on UDP port %u\n", UDP_PORT);
 
-   while(1) {
-     PROCESS_YIELD();
-     if(ev == tcpip_event) {
-       tcpip_handler();
-     }
-   }
-   PROCESS_END();
+  PROCESS_END();
 }
 /*---------------------------------------------------------------------------*/

@@ -48,9 +48,14 @@ logger = logging.getLogger('py.warnings')
 logger.setLevel(logging.CRITICAL)
 
 
-# fabric verbose lists of options
+# lists of outputs to be hidden when running commands
 HIDDEN_ALL = ['warnings', 'stdout', 'stderr', 'running']
 HIDDEN_KEEP_STDERR = ['warnings', 'stdout', 'running']
+
+
+# silent the logging of the modules used for the drawings and the reports
+for name in ['PIL', 'matplotlib', 'fontTools', 'weasyprint']:
+    logging.getLogger(name).setLevel(logging.ERROR)
 
 
 # silent sh module's logging

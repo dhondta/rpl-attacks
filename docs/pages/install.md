@@ -4,45 +4,36 @@ This section explains how to install the framework and how to tune its configura
 
 ## System & Software Requirements
 
-This framework was tested on an [**InstantContiki**](https://sourceforge.net/projects/contiki/files/Instant%20Contiki/) appliance (that is, an Ubuntu 14.04 ; the latest version is 3.0). Also, the Vagrant box is based on Ubuntu 16.04. It was tested with **Python 2 and 3**.
+The framework runs on Linux with **Python 3.10 or later** and relies on [**Contiki-NG**](https://github.com/contiki-ng/contiki-ng), which is used as is: neither Contiki-NG nor its simulator, Cooja, is modified.
 
-!!! danger "Using InstantContiki"
+The following software products are prerequisites:
+
+- [Contiki-NG](https://github.com/contiki-ng/contiki-ng), including its `tools/cooja` submodule
+- A Java Development Kit, in the version that Cooja requires (JDK 25 at the time of writing ; see `javaVersion` in `tools/cooja/build.gradle`)
+- The GCC compiler for MSP430 microcontrollers, version 4.7.4 (the one that [Contiki-NG uses](https://github.com/contiki-ng/contiki-ng/blob/develop/tools/docker/Dockerfile))
+- GNU Make and Git
+- TShark, for converting the network captures to CSV (optional)
+
+!!! warning "Migrating from Contiki OS"
     
-    This appliance relies on Ubuntu 14.04, that is, an outdated version of Ubuntu. As a consequence, it has many known vulnerabilities that won't be fixed that make such a system a great target for hackers. So, it is advised to keep it network-connected only during the installation procedure and then to disable network interfaces in the settings of the virtual machine. Alos, it is strongly advised not to use it for any other purpose than research with RPL Attacks Framework and not to set an account password already used on another system.
+    Former versions of the framework relied on [Contiki OS](https://github.com/contiki-os/contiki), which is not supported anymore. If you have a `~/.rpl-attacks.conf` file, set its `contiki_folder` to the folder of Contiki-NG. Experiments made with a former version must be made again, and custom building blocks must be checked against the [source code of RPL Classic](building-blocks.md#basics).
 
-As it can be seen in the [*Manual Installation*](#manual-installation) hereafter, the following software products are prerequisites (non-exhaustive list) for running the framework:
-
-- [Contiki OS](https://github.com/contiki-os/contiki)
-- [OpenJDK](https://openjdk.java.net/install/)
-- [GCC Compiler for MSP430 Microcontrollers](https://www.ti.com/tool/MSP430-GCC-OPENSOURCE)
-- [Python Numpy](https://numpy.org/)
-- [Python Scipy](https://www.scipy.org/)
-- Various other Unix libraries
-
-!!! warning "Manual Installation"
+!!! warning "Vagrant box"
     
-    If you plan not to use the provided [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) (e.g. if you would like to use the project on Google Colab), please carefully read the [*Manual Installation*](#manual-installation) procedure hereafter. Otherwise, you may experience various errors due to missing components/files.
-    
-    Also, if you manually install [Contiki OS](https://github.com/contiki-os/contiki) in a folder other than "`~/contiki`", do not forget to follow the steps of the [*Non-Standard Configuration*](#non-standard-configuration) section.
+    The [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) still holds the former version of the framework, with Contiki OS.
 
 -----
 
-## Manual Installation
+## Installation
 
-**This section only applies if you do not use the Vagrant box.**
-
-**1. Clone the repository**
+**1. Clone the repositories**
 
 ```shell-session
 $ git clone https://github.com/dhondta/rpl-attacks.git
+$ git clone https://github.com/contiki-ng/contiki-ng.git ~/contiki-ng
+$ cd ~/contiki-ng && git submodule update --init tools/cooja
 ```
- 
-If not using [InstantContiki](https://sourceforge.net/projects/contiki/files/Instant%20Contiki/) appliance, also clone the [repository of Contiki](https://github.com/contiki-os/contiki) :
 
-```shell-session
-$ git clone https://github.com/contiki-os/contiki.git
-```
-     
 !!! tip "Behind a proxy ?"
     
     Setting: `git config --global http.proxy http://[user]:[pwd]@[host]:[port]`
@@ -54,75 +45,53 @@ $ git clone https://github.com/contiki-os/contiki.git
 **2. Install prerequisite software**
 
 ```shell-session
-$ sudo apt-get install gfortran libopenblas-dev liblapack-dev
-$ sudo apt-get install build-essential python-dev libffi-dev libssl-dev
-$ sudo apt-get install libxml2-dev libxslt1-dev libjpeg8-dev zlib1g-dev
-$ sudo apt-get install imagemagick libcairo2-dev libffi-dev
+$ sudo apt-get install build-essential git python3-venv tshark
+$ wget https://github.com/pjonsson/msp430gcc-binary/releases/download/v1.1/mspgcc-4.7.4-linux-x86_64.tar.bz2
+$ sudo tar xf mspgcc-4.7.4-linux-x86_64.tar.bz2 -C /usr/local --strip-components=1
 ```
 
-If not using [InstantContiki](https://sourceforge.net/projects/contiki/files/Instant%20Contiki/) appliance, also install :
-
-```shell-session
-$ sudo apt-get install binutils-msp430 gcc-msp430 msp430-libc msp430mcu mspdebug
-$ sudo apt-get install binutils-avr gcc-avr gdb-avr avr-libc avrdude
-$ sudo apt-get install openjdk-7-jdk openjdk-7-jre ant
-$ sudo apt-get install libncurses5-dev lib32ncurses5
-```
-
-!!! tip "Behind a proxy ?"
-
-    Do not forget to configure your Network system settings (or manually edit `/etc/apt/apt.conf`).
+For the JDK, use the package of your distribution if it provides the right version, or e.g. [Eclipse Temurin](https://adoptium.net/temurin/releases/). Check that `java -version` displays it.
 
 **3. Install Python requirements**
 
 ```shell-session
 $ cd rpl-attacks
-rpl-attacks$ sudo apt-get install python-pip python-numpy python-scipy
-rpl-attacks$ sudo pip install -r requirements.txt
+rpl-attacks$ python3 -m venv venv && source venv/bin/activate
+rpl-attacks$ pip install -r requirements.txt
 ```
 
-or
+**4. Setup and test the framework**
+
+The setup builds Cooja and creates desktop shortcuts.
 
 ```shell-session
-$ cd rpl-attacks
-rpl-attacks$ sudo apt-get install python3-pip python3-numpy python3-scipy
-rpl-attacks$ sudo pip3 install -r requirements.txt
-```
-
-!!! tip "Behind a proxy ?"
-
-    Do not forget to add option `--proxy=http://[user]:[pwd]@[host]:[port]` to your pip command.
-     
-**4. Setup dependencies and test the framework**
-
-```shell-session
-rpl-attacks$ fab setup
-rpl-attacks$ fab test
+rpl-attacks$ python3 main.py setup
+rpl-attacks$ python3 main.py test
 ```
 
 -----
 
 ## Non-Standard Configuration
 
-**This section only applies if you want to tune Contiki's source folder and/or your experiments folder.**
+**This section only applies if you want to tune Contiki-NG's source folder and/or your experiments folder.**
 
 Create a default configuration file
 
 ```shell-session
-rpl-attacks$ fab config
+rpl-attacks$ python3 main.py config
 ```
 
 or create a configuration file with your own parameters (respectively, *contiki_folder* and *experiments_folder*)
 
 ```shell-session
-rpl-attacks$ fab config:/opt/contiki,~/simulations
+rpl-attacks$ python3 main.py config /opt/contiki-ng ~/simulations
 ```
 
 Parameters :
 
-- `contiki_folder`: the path to your contiki installation
+- `contiki_folder`: the path to your Contiki-NG installation
 
->  [default: `~/contiki`]
+>  [default: `~/contiki-ng`]
 
 - `experiments_folder`: the path to your experiments folder
 
@@ -134,7 +103,7 @@ Example configuration file :
 
 ```cfg
 [RPL Attacks Framework Configuration]
-contiki_folder = /opt/contiki
+contiki_folder = /opt/contiki-ng
 experiments_folder = ~/simulations
 ```
 

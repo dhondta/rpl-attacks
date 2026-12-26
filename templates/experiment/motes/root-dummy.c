@@ -1,4 +1,7 @@
 /*
+ * Copyright (c) 2012, Swedish Institute of Computer Science.
+ * All rights reserved.
+ *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
  * are met:
@@ -23,132 +26,48 @@
  * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
  * SUCH DAMAGE.
  *
- * This file is part of the Contiki operating system.
+ * This file is part of the Contiki-NG operating system.
  *
  */
 
 #include "contiki.h"
-#include "contiki-lib.h"
-#include "contiki-net.h"
+#include "net/ipv6/simple-udp.h"
+#include "net/ipv6/uip-ds6.h"
+#include "net/routing/routing.h"
+#include "sys/log.h"
 
-#include <string.h>
+#define LOG_MODULE "App"
+#define LOG_LEVEL LOG_LEVEL_INFO
 
-#define DEBUG DEBUG_FULL
-#include "net/ip/uip-debug.h"
-#include "dev/watchdog.h"
-#include "dev/leds.h"
-#include "net/rpl/rpl.h"
-#include "dev/button-sensor.h"
-#include "debug.h"
+#define UDP_PORT 3000
 
-#define UIP_IP_BUF   ((struct uip_ip_hdr *)&uip_buf[UIP_LLH_LEN])
-#define UIP_UDP_BUF  ((struct uip_udp_hdr *)&uip_buf[uip_l2_l3_hdr_len])
-#define UDP_IP_BUF   ((struct uip_udpip_hdr *)&uip_buf[UIP_LLH_LEN])
-#define MAX_PAYLOAD_LEN 120
-
-static struct uip_udp_conn *server_conn;
-static char buf[MAX_PAYLOAD_LEN];
-static uint16_t len;
-static uip_ipaddr_t ipaddr;
+static struct simple_udp_connection udp_conn;
 /*---------------------------------------------------------------------------*/
-PROCESS(dodag_root_process, "DODAG root process");
+PROCESS(dodag_root_process, "DODAG root");
 AUTOSTART_PROCESSES(&dodag_root_process);
 /*---------------------------------------------------------------------------*/
-static void tcpip_handler(void) {
-  memset(buf, 0, MAX_PAYLOAD_LEN);
-  if(uip_newdata()) {
-    leds_on(LEDS_RED);
-    len = uip_datalen();
-    memcpy(buf, uip_appdata, len);
-    PRINTF("%u bytes from [", len);
-    PRINT6ADDR(&UIP_IP_BUF->srcipaddr);
-    PRINTF("]:%u\n", UIP_HTONS(UIP_UDP_BUF->srcport));
-    uip_ipaddr_copy(&server_conn->ripaddr, &UIP_IP_BUF->srcipaddr);
-    server_conn->rport = UIP_UDP_BUF->srcport;
-
-    uip_udp_packet_send(server_conn, buf, len);
-    /* Restore server connection to allow data from any node */
-    uip_create_unspecified(&server_conn->ripaddr);
-    server_conn->rport = 0;
-  }
-  leds_off(LEDS_RED);
-  return;
+static void
+udp_rx_callback(struct simple_udp_connection *c,
+                const uip_ipaddr_t *sender_addr, uint16_t sender_port,
+                const uip_ipaddr_t *receiver_addr, uint16_t receiver_port,
+                const uint8_t *data, uint16_t datalen)
+{
+  /* send the payload back to its sender */
+  LOG_INFO("%u bytes from ", datalen);
+  LOG_INFO_6ADDR(sender_addr);
+  LOG_INFO_(" port %u\n", sender_port);
+  simple_udp_sendto_port(&udp_conn, data, datalen, sender_addr, sender_port);
 }
 /*---------------------------------------------------------------------------*/
-#if (BUTTON_SENSOR_ON && (DEBUG==DEBUG_PRINT))
-static void print_stats() {
-  PRINTF("tl=%lu, ts=%lu, bs=%lu, bc=%lu\n",
-         RIMESTATS_GET(toolong), RIMESTATS_GET(tooshort),
-         RIMESTATS_GET(badsynch), RIMESTATS_GET(badcrc));
-  PRINTF("llrx=%lu, lltx=%lu, rx=%lu, tx=%lu\n", RIMESTATS_GET(llrx),
-         RIMESTATS_GET(lltx), RIMESTATS_GET(rx), RIMESTATS_GET(tx));
-}
-#endif
-/*---------------------------------------------------------------------------*/
-static void print_local_addresses(void) {
-  int i;
-  uint8_t state;
-
-  PRINTF("Server IPv6 addresses:\n");
-  for(i = 0; i < UIP_DS6_ADDR_NB; i++) {
-    state = uip_ds6_if.addr_list[i].state;
-    if(uip_ds6_if.addr_list[i].isused && (state == ADDR_TENTATIVE || state
-        == ADDR_PREFERRED)) {
-      PRINTF("  ");
-      PRINT6ADDR(&uip_ds6_if.addr_list[i].ipaddr);
-      PRINTF("\n");
-      if(state == ADDR_TENTATIVE) {
-        uip_ds6_if.addr_list[i].state = ADDR_PREFERRED;
-      }
-    }
-  }
-}
-/*---------------------------------------------------------------------------*/
-void create_dag() {
-  rpl_dag_t *dag;
-
-  uip_ip6addr(&ipaddr, 0xaaaa, 0, 0, 0, 0, 0, 0, 0);
-  uip_ds6_set_addr_iid(&ipaddr, &uip_lladdr);
-  uip_ds6_addr_add(&ipaddr, 0, ADDR_AUTOCONF);
-
-  print_local_addresses();
-
-  dag = rpl_set_root(RPL_DEFAULT_INSTANCE,
-                     &uip_ds6_get_global(ADDR_PREFERRED)->ipaddr);
-  if(dag != NULL) {
-    uip_ip6addr(&ipaddr, 0xaaaa, 0, 0, 0, 0, 0, 0, 0);
-    rpl_set_prefix(dag, &ipaddr, 64);
-    PRINTF("Created a new RPL dag with ID: ");
-    PRINT6ADDR(&dag->dag_id);
-    PRINTF("\n");
-  }
-}
-/*---------------------------------------------------------------------------*/
-PROCESS_THREAD(dodag_root_process, ev, data) {
+PROCESS_THREAD(dodag_root_process, ev, data)
+{
   PROCESS_BEGIN();
-  PRINTF("Starting UDP server\n");
 
-#if BUTTON_SENSOR_ON
-  PRINTF("Button 1: Print RIME stats\n");
-#endif
-
-  create_dag();
-
-  server_conn = udp_new(NULL, UIP_HTONS(0), NULL);
-  udp_bind(server_conn, UIP_HTONS(3000));
-
-  PRINTF("Listen port: 3000, TTL=%u\n", server_conn->ttl);
-
-  while(1) {
-    PROCESS_YIELD();
-    if(ev == tcpip_event) {
-      tcpip_handler();
-#if (BUTTON_SENSOR_ON && (DEBUG==DEBUG_PRINT))
-    } else if(ev == sensors_event && data == &button_sensor) {
-      print_stats();
-#endif
-    }
-  }
+  LOG_INFO("Starting DODAG root\n");
+  /* create the DODAG */
+  NETSTACK_ROUTING.root_start();
+  simple_udp_register(&udp_conn, UDP_PORT, NULL, 0, udp_rx_callback);
+  LOG_INFO("Listening on UDP port %u\n", UDP_PORT);
 
   PROCESS_END();
 }

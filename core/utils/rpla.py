@@ -3,8 +3,8 @@ from copy import deepcopy
 from jinja2 import Environment, FileSystemLoader
 from math import sqrt
 from os import listdir, makedirs, rename
-from os.path import basename, dirname, exists, expanduser, isdir, isfile, join, split, splitext
-from re import findall, finditer, search, sub, DOTALL, MULTILINE
+from os.path import basename, dirname, exists, expanduser, isdir, isfile, join, splitext
+from re import finditer, search, sub, DOTALL, MULTILINE
 from six import string_types
 
 from core.common.helpers import *
@@ -14,7 +14,6 @@ from core.conf.logconfig import logger
 
 
 __all__ = [
-    'apply_debug_flags',
     'apply_replacements',
     'check_structure',
     'get_motes_from_simulation',
@@ -34,15 +33,11 @@ __all__ = [
 # *********************************************** GET FUNCTIONS ************************************************
 def get_available_platforms():
     """
-    This function retrieves the list of available platforms from the Contiki directory.
+    This function retrieves the list of available platforms, that is, those from Contiki-NG that Cooja can emulate.
 
     :return: List of strings representing the available platforms
     """
-    platforms = []
-    for item in listdir(join(CONTIKI_FOLDER, 'platform')):
-        if isdir(join(CONTIKI_FOLDER, 'platform', item)):
-            platforms.append(item)
-    return platforms
+    return [p for p in PLATFORMS if isdir(join(CONTIKI_FOLDER, 'arch', 'platform', p))]
 
 
 def get_building_blocks():
@@ -60,7 +55,7 @@ def get_constants_and_replacements(blocks):
     This function retrieves the constants and replacements corresponding to the building blocks provided in input.
 
     :param blocks: input building blocks
-    :return: corresponding constants and replacements to be made in ContikiRPL files
+    :return: corresponding constants and replacements to be made in RPL Classic files
     """
     available_blocks = get_building_blocks()
     constants, replacements = {}, {}
@@ -84,56 +79,21 @@ def get_constants_and_replacements(blocks):
 
 def get_contiki_includes(target, malicious_target=None):
     """
-    This function is aimed to compute the list of includes from the contiki folder based on a given list
-     (CONTIKI_FILES) and the current target by parsing its (potentially existing) Makefile's.
+    This function is aimed to compute the list of includes from the Contiki-NG folder based on a given list
+     (CONTIKI_FILES) and the current target.
 
     :param target: the mote's platform to be used for compilation
     :param malicious_target: the malicious mote's platform to be used for compilation
-    :return: the list of includes from Contiki for the specified target
+    :return: the list of includes from Contiki-NG for the specified target
     """
-    files = [f.format(target) if f.startswith('platform') else f for f in CONTIKI_FILES]
-    targets = [target]
-    if malicious_target is not None and malicious_target != target:
-        files += [f.format(malicious_target) if 'platform' in f else f for f in CONTIKI_FILES]
-        targets += [malicious_target]
-    # separate includes and excludes based on the heading '-'
-    includes = [x for x in set(files) if not x.startswith('-')]
-    excludes = [x[1:] for x in list(set(files) - set(includes))]
-    # collect the cpu's and dev's to be included based on the target(s) to be used
-    matches = {'cpu': [], 'dev': []}
-    for target in targets:
-        # search for cpu's and dev's in Makefile's for the selected target(s)
-        for makefile in ['Makefile.{}'.format(target), 'Makefile.common']:
-            try:
-                with open(join(CONTIKI_FOLDER, 'platform', target, makefile)) as f:
-                    for line in f.readlines():
-                        for item in matches.keys():
-                            if item in line:
-                                matches[item].extend(findall(item + r'/([a-zA-Z0-9]+)(?:\s+|/)', line))
-            except IOError:
-                pass
-    # then, for the cpu's and dev's matched, add these to the includes
-    for item in matches.keys():
-        if len(matches[item]) == 0:
-            includes = [f.format('').rstrip('/') if item in f else f for f in includes]
-        else:
-            includes = [f for f in includes if item not in f]
-            for match in set(matches[item]):
-                if exists(join(CONTIKI_FOLDER, item, match)):
-                    includes.append(join(item, match))
-    folders = {}
-    for exclude in excludes:
-        folder, fn = split(exclude)
-        folders.setdefault(folder, [])
-        folders[folder].append(fn)
-    for folder, excluded_files in folders.items():
-        if folder not in includes:
-            continue
+    files = {f.format(t) for f in CONTIKI_FILES for t in (target, malicious_target or target)}
+    includes = {f for f in files if not f.startswith('-')}
+    excludes = {f[1:] for f in files - includes}
+    # when an item is excluded from a folder, include the other items of this folder instead of the folder itself
+    for folder in {dirname(f) for f in excludes} & includes:
         includes.remove(folder)
-        for item in listdir(join(CONTIKI_FOLDER, folder)):
-            if item not in excluded_files:
-                includes.append(join(folder, item))
-    return includes
+        includes.update({join(folder, f) for f in listdir(join(CONTIKI_FOLDER, folder))} - excludes)
+    return sorted(includes)
 
 
 def get_experiments(exp_file, silent=False):
@@ -151,7 +111,7 @@ def get_experiments(exp_file, silent=False):
         exp_file += ".json"
     if not exists(exp_file):
         logger.critical("Simulation campaign JSON file does not exist !")
-        logger.warning("Make sure you've generated a JSON simulation campaign file by using 'prepare' fabric command.")
+        logger.warning("Make sure you've generated a JSON simulation campaign file by using the 'prepare' command.")
         return
     return is_valid_commented_json(exp_file, return_json=True, logger=logger if not silent else None) or {}
 
@@ -190,13 +150,13 @@ def get_parameter(dictionary, section, key, condition, reason=None, default=None
     :param key: key of the related parameter
     :param condition: validation condition
     :param reason: message to be displayed in case of test failure
-    :param default: default value to be used in last resort
+    :param default: default value to be used instead of the one from DEFAULTS
     :return: validated parameter
     """
     silent = dictionary.pop('silent', False)
-    param = (dictionary.get(section) or {}).get(key) or DEFAULTS.get(key)
-    if param is None and default is not None:
-        param = default
+    param = (dictionary.get(section) or {}).get(key)
+    if param is None:
+        param = default if default is not None else DEFAULTS.get(key)
     if isinstance(condition, list) and isinstance(param, list):
         buffer = []
         for p in param:
@@ -273,23 +233,12 @@ def list_wsn_gen_algorithms():
 
 
 # ************************************** TEMPLATE AND PARAMETER FUNCTIONS **************************************
-def apply_debug_flags(contiki_rpl, debug='NONE'):
-    """
-    This function replaces debug flags in ContikiRPL files.
-
-    :param contiki_rpl: path to ContikiRPL custom library
-    :param debug: the new value to be set for the debug flag
-    """
-    for filename in DEBUG_FILES:
-        replace_in_file(join(contiki_rpl, filename), (r'^#define DEBUG DEBUG_([A-Z]+)$', debug))
-
-
 def apply_replacements(contiki_rpl, replacements):
     """
-    This function replaces lines in specified ContikiRPL files. Each replacement is formatted as follows:
-        {"ContikiRPL_filename": ["source_line", "destination_line"]}
+    This function replaces lines in specified RPL Classic files. Each replacement is formatted as follows:
+        {"RPL_filename": ["source_line", "destination_line"]}
 
-    :param contiki_rpl: path to ContikiRPL custom library
+    :param contiki_rpl: path to RPL Classic custom library
     :param replacements: dictionary of replacement entries
     """
     for filename, replacement in replacements.items():
@@ -353,16 +302,20 @@ def render_templates(path, only_malicious=False, **params):
     :param path: experiment folder path
     :param only_malicious: flag to indicate if all the templates have to be deployed or only malicious' one
     :param params: dictionary with all the parameters for the experiment
-    :return: eventual replacements to be made in ContikiRPL files
+    :return: eventual replacements to be made in RPL Classic files
     """
     templates = deepcopy(TEMPLATES)
     env = Environment(loader=FileSystemLoader(join(path, 'templates')))
     # fill in the different templates with input parameters
     constants, replacements = get_constants_and_replacements(params["blocks"])
-    templates["motes/malicious.c"]["constants"] = "\n".join(["#define {} {}".format(*c) for c in constants.items()])
+    templates["motes/project-conf.h"].update({
+        "constants": "\n".join(["#undef {0}\n#define {0} {1}".format(*c) for c in constants.items()]),
+        "rpl_log_level": ["LOG_LEVEL_NONE", "LOG_LEVEL_INFO"][params["debug"]],
+        "max_routes": params["n"] + 2,
+    })
     if only_malicious:
-        template_malicious = "motes/malicious.c"
-        write_template(join(path, "with-malicious"), env, template_malicious, **templates[template_malicious])
+        for name in ["motes/project-conf.h", "motes/malicious.c"]:
+            write_template(join(path, "with-malicious"), env, name, **templates[name])
         return replacements
     # generate the list of motes (first one is the root, last one is the malicious mote)
     motes = params['motes']
@@ -389,9 +342,6 @@ def render_templates(path, only_malicious=False, **params):
     templates["simulation.csc"]["interference_range"] = params["int_range"]
     templates["simulation.csc"]["transmitting_range"] = params["tx_range"]
     templates["simulation.csc"]["target"] = params["target"]
-    templates["simulation.csc"]["target_capitalized"] = params["target"].capitalize()
-    templates["simulation.csc"]["malicious_target"] = params["malicious_target"]
-    templates["simulation.csc"]["malicious_target_capitalized"] = params["malicious_target"].capitalize()
     templates["simulation.csc"]["motes"] = motes
     for mote_type in templates["simulation.csc"]["mote_types"]:
         mote_type["target"] = params["target"] if mote_type["name"] != "malicious" else params["malicious_target"]
@@ -400,6 +350,7 @@ def render_templates(path, only_malicious=False, **params):
         write_template(join(path, 'with-malicious'), env, name, **kwargs)
     # now, adapt the title and mote source template
     del templates["motes/Makefile"]
+    del templates["motes/project-conf.h"]
     del templates["motes/root.c"]
     del templates["motes/sensor.c"]
     del templates["motes/malicious.c"]

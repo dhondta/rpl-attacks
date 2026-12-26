@@ -3,9 +3,13 @@
 import sh
 import unittest
 from os.path import exists, expanduser, join
+from tempfile import TemporaryDirectory
 
-from core.commands import config, setup, update
-from core.conf.constants import COOJA_FOLDER
+from core.commands import config
+from core.common.helpers import copy_folder
+from core.conf.constants import CONTIKI_FOLDER, RPL_FOLDER
+from core.conf.install import check_contiki, check_cooja
+from core.utils.rpla import apply_replacements, get_building_blocks, get_constants_and_replacements
 
 
 class Test1Config(unittest.TestCase):
@@ -38,44 +42,21 @@ class Test1Config(unittest.TestCase):
         self.assertIn('experiments_folder = ', experiments_folder)
 
 
-class Test2CoojaSetup(unittest.TestCase):
-    """ 2. Cooja setup """
+class Test2ContikiSetup(unittest.TestCase):
+    """ 2. Contiki-NG and Cooja setup """
 
-    def test1_modify_cooja(self):
-        """ > Is Cooja's java source correctly adapted ? """
-        with open(join(COOJA_FOLDER, 'java', 'org', 'contikios', 'cooja', 'Cooja.java')) as f:
-            for line in f.readlines():
-                if '-hidden' in line:
-                    break
-        self.assertIn('-hidden', line)
+    def test1_contiki_ng_found(self):
+        """ > Is the configured folder the one of Contiki-NG ? """
+        self.assertTrue(check_contiki())
 
-    def test2_update_cooja_build(self):
-        """ > Is Cooja's build.xml correctly adapted ? """
-        assertions, section = {'clean': '', 'jar': ''}, None
-        with open(join(COOJA_FOLDER, 'build.xml')) as f:
-            for line in f.readlines():
-                if '<target name="clean" depends="init">' in line:
-                    section = 'clean'
-                elif '<target name="jar" depends="jar_cooja">' in line:
-                    section = 'jar'
-                if section is not None and '"apps/visualizer_screenshot"' in line:
-                    assertions[section] = line
-        for line in assertions.values():
-            self.assertIn('"apps/visualizer_screenshot"', line)
+    def test2_cooja_built(self):
+        """ > Is Cooja built ? """
+        self.assertTrue(check_cooja())
 
-    def test3_update_cooja_user_properties(self):
-        """ > Is Cooja's user properties file correctly adapted ? """
-        with open(join(expanduser('~'), '.cooja.user.properties')) as f:
-            for line in f.readlines():
-                if line.startswith('DEFAULT_PROJECTDIRS='):
-                    break
-        self.assertIn('[APPS_DIR]/visualizer_screenshot', line)
-
-    def test4_visualizer_screenshot_installed(self):
-        """ > Is VisualizerScreenshot Cooja plugin installed ? """
-        visualizer_folder = join(COOJA_FOLDER, 'apps', 'visualizer_screenshot')
-        self.assertTrue(exists(visualizer_folder))
-        self.assertTrue(exists(join(visualizer_folder, 'build.xml')))
-        self.assertTrue(exists(join(visualizer_folder, 'cooja.config')))
-        self.assertTrue(exists(join(visualizer_folder, 'lib', 'visualizer_screenshot.jar')))
-        self.assertTrue(exists(join(visualizer_folder, 'java', 'VisualizerScreenshot.java')))
+    def test3_building_blocks_apply(self):
+        """ > Do the building blocks match the source code of RPL Classic ? """
+        for name in get_building_blocks():
+            constants, replacements = get_constants_and_replacements([name])
+            with TemporaryDirectory() as tmp:
+                copy_folder(join(CONTIKI_FOLDER, RPL_FOLDER), tmp)
+                apply_replacements(join(tmp, 'rpl-classic'), replacements)  # raises an error if a line is not found

@@ -20,10 +20,10 @@ See [*Building Blocks*](building-blocks.md) for how to make a new attack, then s
 
 ## Testing
 
-The tests need Contiki and its toolchain (see [*Installation*](install.md)):
+The tests need Contiki-NG and its toolchain (see [*Installation*](install.md)):
 
 ```shell-session
-rpl-attacks$ fab test
+rpl-attacks$ python3 main.py test
 ```
 
 ## Building this documentation

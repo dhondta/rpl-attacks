@@ -90,7 +90,7 @@ class FrameworkConsole(Console):
         if hasattr(self, "already_running") and self.already_running:
             with open(self.pidfile) as f:
                 pid = f.read().strip()
-            logger.warn('RPL Attacks Framework is already running in another terminal (PID: {})'.format(pid))
+            logger.warning('RPL Attacks Framework is already running in another terminal (PID: {})'.format(pid))
             self.graceful_exit()
         else:
             super(FrameworkConsole, self).cmdloop()

@@ -9,13 +9,13 @@ This section explains how to build a campaign of simulations. Hence, it details 
 With the interactive console:
  
 ```shell-session
-user@instant-contiki:rpl-attacks>> make_all sample-attacks
+user@host:rpl-attacks>> make_all sample-attacks
 ```
 
-Or with Fabric:
+Or from the command line:
 
 ```shell-session
-../rpl-attacks$ fab prepare:test-campaign
+rpl-attacks$ python3 main.py prepare test-campaign
 ```
 
 When generating the campaign JSON, the framework will fill the docstrings at the beginning of the file with some useful information about available items, namely:
@@ -75,9 +75,9 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 >  **Field** | **Value**
 >  --- | ---
 >  `number-motes` | non-null positive integer (this is the number of non-root motes)
->  `target` | string amongst the available platforms in `[CONTIKI_FOLDER]/platform/`
+>  `target` | `z1` or `sky`, that is, the platforms that Cooja can emulate
 >  `duration` | non-null positive integer, duration in seconds
->  `debug` | boolean, for printing debug messages of the ContikiRPL library
+>  `debug` | boolean, for printing debug messages of the RPL library (not available with `sky` because of its limited ROM)
 >  `repeat` | non-null positive integer, number of simulation repetitions [NOT IMPLEMENTED YET]
 >  `root` | string amongst the suffixes (that is, excluding `root-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
 >  `sensor` | string amongst the suffixes (that is, excluding `sensor-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
@@ -101,7 +101,7 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 > 
 >  **Field** | **Value**
 >  --- | ---
->  `target` | string amongst the available platforms in `[CONTIKI_FOLDER]/platform/`
+>  `target` | `z1` or `sky`, that is, the platforms that Cooja can emulate
 >  `type` | string amongst the suffixes (that is, excluding `malicious-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
 >  `building-blocks` | list of strings amongst the blocks defined in `[FRAMEWORK_FOLDER]/templates/building-blocks.json`
 >  `external-library` | the path to a user-defined RPL library

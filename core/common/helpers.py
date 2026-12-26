@@ -11,7 +11,6 @@ from os.path import exists, expanduser, join, split
 from six import string_types
 from termcolor import colored
 from time import gmtime, strftime
-from collections import Counter
 
 __all__ = [
     'copy_files',
@@ -231,52 +230,40 @@ def remove_folder(path):
 
 def replace_in_file(path, replacements, logger=None):
     """
-    This helper function performs a line replacement in the file located at 'path'.
+    This helper function performs line replacements in the file located at 'path'.
 
-    :param is_debug_flag: true if method is called from apply_debug_flag. Needed only for managing logger output
     :param path: path to the file to be altered
-    :param replacements: list of string pairs formatted as [old_line_pattern, new_line_replacement]
+    :param replacements: list of string pairs formatted as [old_line_pattern, new_line_replacement] ; the pattern is
+                          searched as is and, only if it cannot be found in the file, as a regular expression (e.g.
+                          "next_dis++;" is also a valid regular expression but with another meaning)
     :param logger: logger object, optional. If not none, used to output if replacement is successful
     """
-    tmp = path + '.tmp'
     if isinstance(replacements[0], string_types):
         replacements = [replacements]
-    regexs = []
-    for replacement in replacements:
-        try:
-            regex = re.compile(replacement[0])
-        except re.error:
-            regex = None
-        regexs.append(regex)
-    replacements_found = []
-    with open(tmp, 'w+') as nf:
-        with open(path) as of:
-            for line in of.readlines():
-                for replacement, regex in zip(replacements, regexs):
-                    # try a simple string match
-                    if replacement[0] in line:
-                        line = line.replace(replacement[0], "" if replacement[1] in (None, '') else replacement[1])
-                        replacements_found.append(replacement[0])
-                    # then try a regex match
-                    else:
-                        if regex is not None:
-                            match = regex.search(line)
-                            if match is not None:
-                                try:
-                                    line = line.replace(match.groups(0)[0], "" if replacement[1] in (None, '') else replacement[1])
-                                    replacements_found.append(match.groups(0)[0])
-                                except IndexError:
-                                    line = line.replace(match.group(), replacement[1])
-                                    replacements_found.append([match.group()])
-                                break
-                # write changed line back
-                nf.write(line)
-    sh.rm(path)
-    sh.mv(tmp, path)
-    if logger:
-        c = Counter(replacements_found)
-        for k in c.keys():
-            logger.debug("Found and replaced {} occurrence{}: \t{} ".format(c[k], ['', 's'][c[k] > 1], k))
+    with open(path) as f:
+        content = f.read()
+    for pattern, new in replacements:
+        new = new or ""
+        count = content.count(pattern)
+        if count > 0:
+            content = content.replace(pattern, new)
+        else:
+            try:
+                # if the regular expression has a group, only this is replaced
+                def repl(m):
+                    if m.re.groups == 0:
+                        return new
+                    start, end = m.start(1) - m.start(), m.end(1) - m.start()
+                    return m.group()[:start] + new + m.group()[end:]
+                content, count = re.subn(pattern, repl, content, flags=re.MULTILINE)
+            except re.error:
+                pass
+        if count == 0:
+            raise ValueError("'{}' not found in {}".format(pattern, path))
+        if logger:
+            logger.debug("Found and replaced {} occurrence{}: \t{} ".format(count, ['', 's'][count > 1], pattern))
+    with open(path, 'w') as f:
+        f.write(content)
 
 
 # **************************************** JSON-RELATED HELPER *****************************************
@@ -313,7 +300,7 @@ def make_crash_report(info=None, title=None, dest=".", filename="crash-report"):
     assert info is None or isinstance(info, dict)
     trace = traceback.format_exc()
     h = hashlib.new('MD5')
-    h.update(strftime("%Y-%m-%d %H:%M:%S", gmtime()))
+    h.update(strftime("%Y-%m-%d %H:%M:%S", gmtime()).encode())
     dest = expanduser(dest)
     if not exists(dest):
         makedirs(dest)

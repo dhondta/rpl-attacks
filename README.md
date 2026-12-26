@@ -10,9 +10,9 @@
 [![License](https://img.shields.io/badge/license-AGPLv3-lightgrey)](https://github.com/dhondta/rpl-attacks/blob/master/LICENSE)
 
 
-This project aims to provide a simple and convenient interface relying on [Contiki OS](https://github.com/contiki-os/contiki) to generate [Cooja simulations](https://anrg.usc.edu/contiki/index.php/Cooja_Simulator) and deploy malicious motes for a [Wireless Sensor Network (WSN)](https://en.wikipedia.org/wiki/Wireless_sensor_network) that uses [Routing Protocol for Low-power and lossy devices (RPL)](https://www.ietf.org/proceedings/94/slides/slides-94-rtgarea-2.pdf) ([RFC 6550](https://tools.ietf.org/html/rfc6550)) as its network layer.
+This project aims to provide a simple and convenient interface relying on [Contiki-NG](https://github.com/contiki-ng/contiki-ng) to generate [Cooja simulations](https://anrg.usc.edu/contiki/index.php/Cooja_Simulator) and deploy malicious motes for a [Wireless Sensor Network (WSN)](https://en.wikipedia.org/wiki/Wireless_sensor_network) that uses [Routing Protocol for Low-power and lossy devices (RPL)](https://www.ietf.org/proceedings/94/slides/slides-94-rtgarea-2.pdf) ([RFC 6550](https://tools.ietf.org/html/rfc6550)) as its network layer.
 
-With this framework, it is possible to easily define campaign of simulations (in JSON format) either redefining RPL configuration constants, modifying single lines from the [ContikiRPL library](https://github.com/contiki-os/contiki/tree/master/core/net/rpl) or using an own external RPL library. Moreover, experiments in a campaign can be generated either based on a same or a randomized topology for each simulation.
+With this framework, it is possible to easily define campaign of simulations (in JSON format) either redefining RPL configuration constants, modifying single lines from the [RPL Classic library](https://github.com/contiki-ng/contiki-ng/tree/develop/os/net/routing/rpl-classic) or using an own external RPL library. Moreover, experiments in a campaign can be generated either based on a same or a randomized topology for each simulation.
 
 See the [Wiki](https://github.com/dhondta/rpl-attacks/wiki) for additional documentation.
 
@@ -49,48 +49,18 @@ Legitimate DODAG                                               |  Blackhole atta
 
 ## :cd: Installation
 
-1. Clone this repository
+The framework requires Linux, Python 3.10 or later, [Contiki-NG](https://github.com/contiki-ng/contiki-ng), a JDK for building Cooja and the MSP430 toolchain. See the [installation page](https://rpl-attacks.readthedocs.io/en/latest/install.html) for the prerequisites.
 
  ```
- $ git clone https://github.com/dhondta/rpl-attacks.git
+ $ git clone https://github.com/contiki-ng/contiki-ng.git ~/contiki-ng
+ $ git clone https://github.com/dhondta/rpl-attacks.git && cd rpl-attacks
+ $ pip install -r requirements.txt
+ $ python3 main.py setup
  ```
- 
- > **Behind a proxy ?**
- > 
- > Setting: `git config --global http.proxy http://[user]:[pwd]@[host]:[port]`
- > 
- > Unsetting: `git config --global --unset http.proxy`
- > 
- > Getting: `git config --global --get http.proxy`
 
-2. Create the VM
-
- ```
- $ vagrant login
- [...]
- $ vagrant up
- ```
- 
- > **Important notes**
+ > **Coming from a former version ?**
  > 
- > The downloads of the Vagrant box may take a while, please be patient...
- > 
- > Also, after the creation of the VM, Vagrant may complain that the *SSH connection was unexpectedly closed by the remote end*. In practice, this does not affect the creation and operation of the box.
- 
- > **Behind a proxy ?**
- > 
- > Install the plugin: `vagrant plugin install vagrant-proxyconf`
- > 
- > Configure Vagrant: Uncomment the lines starting with `config.proxy` in the `Vagrantfile`
-
- > **Troubleshooting**:
- > 
- > - Ensure the latest version of Vagrant is installed
- > - If using `virtualbox` provider, ensure Oracle Extension Pack is installed (see [Oracle website](https://www.google.be/#q=virtualbox+oracle+extension+pack+install))
-
- > **Using Instant Contiki or another distribution**:
- > 
- > The full manual installation procedure is available [here](https://rpl-attacks.readthedocs.io/en/latest/install.html#manual-installation) and mentions [InstantContiki](https://sourceforge.net/projects/contiki/files/Instant%20Contiki/) but it is advised to use the [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) as it was fully tested.
+ > Contiki OS is not supported anymore. The [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) still holds the former version of the framework, with Contiki OS.
 
 
 ## :sunglasses: Demonstration
@@ -100,13 +70,13 @@ This will make 3 complete examples of attacks : hello flood, version number and 
 Open the console like before and type:
 
  ```
- user@instant-contiki:rpl-attacks>> demo
+ user@host:rpl-attacks>> demo
  ```
 
-Or simply launch the `demo` command with Fabric:
+Or simply launch the `demo` command from the command line:
 
  ```
- ./rpl-attacks$ fab demo
+ rpl-attacks$ python3 main.py demo
  ```
 
 
@@ -115,13 +85,7 @@ Or simply launch the `demo` command with Fabric:
 1. Open the console (you should see something like in the following screenshot)
 
  ```
- ./rpl-attacks$ python main.py
- ```
-
- or
-
- ```
- ./rpl-attacks$ fab console
+ ./rpl-attacks$ python3 main.py
  ```
  
  <p align="center"><img src="https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/rpl-attacks.png"></p>
@@ -129,7 +93,7 @@ Or simply launch the `demo` command with Fabric:
 2. Create a campaign of simulations
 
  ```
- user@instant-contiki:rpl-attacks>> prepare sample-attacks
+ user@host:rpl-attacks>> prepare sample-attacks
  ```
 
 3. Go to your experiments folder (default: `~/Experiments`) and edit your new `sample-attacks.json` to suit your needs
@@ -139,13 +103,13 @@ Or simply launch the `demo` command with Fabric:
 4. Make the simulations
 
  ```
- user@instant-contiki:rpl-attacks>> make_all sample-attacks
+ user@host:rpl-attacks>> make_all sample-attacks
  ```
 
 5. Run the simulations (multi-processed)
 
  ```
- user@instant-contiki:rpl-attacks>> run_all sample-attacks
+ user@host:rpl-attacks>> run_all sample-attacks
  ```
 
   **Hint** : You can type ``status`` during ``make_all`` and ``run_all`` processing for getting the status of pending tasks.

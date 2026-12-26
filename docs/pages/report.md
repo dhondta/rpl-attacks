@@ -8,13 +8,13 @@ This section explains how to generate a simulation report and how to fine-tune i
 With the interactive console:
  
 ```shell-session
-user@instant-contiki:rpl-attacks>> run_all sample-attacks
+user@host:rpl-attacks>> run_all sample-attacks
 ```
 
-Or with Fabric:
+Or from the command line:
 
 ```shell-session
-rpl-attacks$ fab run_all:test-campaign
+rpl-attacks$ python3 main.py run_all test-campaign
 ```
 
 When the processing will be done, a first PDF report will be generated and available in each related experiment folder.
@@ -29,12 +29,12 @@ In each experiment folder, edit `report.md`. Especially,
 When done, re-generate the report in the interactive console:
 
 ```shell-session
-user@instant-contiki:rpl-attacks>> report my-experiment
+user@host:rpl-attacks>> report my-experiment
 ```
 
-Or with Fabric:
+Or from the command line:
 
 ```shell-session
-rpl-attacks$ fab report:my-experiment
+rpl-attacks$ python3 main.py report my-experiment
 ```
 
