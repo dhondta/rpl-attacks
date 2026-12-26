@@ -10,10 +10,17 @@ nav:
   - Home: index.md
   - Installation: install.md
   - Usage: usage.md
+  - Tutorial: tutorial.md
+  - Attacks:
+    - Overview: attacks/index.md
+    - Hello Flood: attacks/hello-flood.md
+    - Version Number: attacks/version-number.md
+    - Decreased Rank: attacks/decreased-rank.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md
   - Reporting: report.md
+  - Troubleshooting: troubleshooting.md
   - Contributing: contributing.md
 extra:
   generator: false

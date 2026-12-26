@@ -138,9 +138,12 @@ With Docker, use `make build` after changing the building blocks or adding a mot
 |---|---|
 | [Installation](https://rpl-attacks.readthedocs.io/en/latest/install.html) | With and without Docker |
 | [Usage](https://rpl-attacks.readthedocs.io/en/latest/usage.html) and [commands](https://rpl-attacks.readthedocs.io/en/latest/commands.html) | From the console, the command line or a script |
+| [Tutorial](https://rpl-attacks.readthedocs.io/en/latest/tutorial.html) | Make a blackhole attack from scratch |
+| [Attacks](https://rpl-attacks.readthedocs.io/en/latest/attacks/index.html) | How each attack works, its effect and how to detect it |
 | [Campaigns](https://rpl-attacks.readthedocs.io/en/latest/campaigns.html) | All the parameters, and how to use your own motes |
 | [Building blocks](https://rpl-attacks.readthedocs.io/en/latest/building-blocks.html) | How to design a new attack |
 | [Reporting](https://rpl-attacks.readthedocs.io/en/latest/report.html) | How to tune the reports |
+| [Troubleshooting](https://rpl-attacks.readthedocs.io/en/latest/troubleshooting.html) | Common problems and questions |
 
 The project started as academic work in 2016 (see the [report](https://rpl-attacks.readthedocs.io/en/latest/report.pdf)) and was presented at [Black Hat Arsenal Europe 2018](https://rpl-attacks.readthedocs.io/en/latest/bheu18-arsenal-presentation.pdf).
 

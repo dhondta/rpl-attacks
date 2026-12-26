@@ -16,7 +16,7 @@ Dependencies are audited with [pip-audit](https://github.com/pypa/pip-audit) by 
 
 ## Adding attacks
 
-See [*Building Blocks*](building-blocks.md) for how to make a new attack, then submit it through a Pull Request.
+Follow the [tutorial](tutorial.md) and see [*Building Blocks*](building-blocks.md) for how to make a new attack, then submit it through a Pull Request.
 
 ## Testing
 

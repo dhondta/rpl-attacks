@@ -13,9 +13,11 @@ I want to... | See
 install the framework | [Installation](install.md)
 run a first attack | [Usage](usage.md)
 compare several attacks, or use my own motes | [Campaigns](campaigns.md)
-make a new attack | [Building Blocks](building-blocks.md)
+know how the attacks work | [Attacks](attacks/index.md)
+make a new attack | [Tutorial](tutorial.md), then [Building Blocks](building-blocks.md)
 understand the results | [Reporting](report.md)
 look up a command or an option | [Commands](commands.md)
+solve a problem | [Troubleshooting](troubleshooting.md)
 
 -----
 
