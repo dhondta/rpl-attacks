@@ -81,7 +81,7 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 >  `repeat` | non-null positive integer, number of simulation repetitions [NOT IMPLEMENTED YET]
 >  `root` | string amongst the suffixes (that is, excluding `root-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
 >  `sensor` | string amongst the suffixes (that is, excluding `sensor-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
->  `minimum-distance-from-root` | non-null positive integer determining the minimal distance *of the malicious mote* from the root
+>  `minimum-distance-from-root` | non-null positive integer determining the minimal distance *of the malicious motes* from the root
 >  `transmission-range` | positive integer greater than or equal to `minimum-distance-from-root`
 >  `interference-range` | positive integer greater than or equal to `transmission-range`
 >  `area-square-side` | positive integer greater than or equal to `sqrt(2) * minimum-distance-from-root
@@ -105,8 +105,11 @@ When generating the campaign JSON, the framework will fill the docstrings at the
 >  `type` | string amongst the suffixes (that is, excluding `malicious-`) of C files in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`
 >  `building-blocks` | list of strings amongst the blocks defined in `[FRAMEWORK_FOLDER]/templates/building-blocks.json`
 >  `external-library` | the path to a user-defined RPL library
+>  `number-malicious-motes` | positive integer, not greater than `number-motes` [default: 1]
 >
 >> This means that the malicious mote can be compiled with a platform different than the rest of the WSN.
+>
+>> With several malicious motes, all of them have the same type, platform and building blocks. The sensors are divided in as many groups according to their direction from the root, and each malicious mote is placed in the middle of its group. Use the `cooja` command for moving them. In a campaign with a **BASE** block, experiments with a different number of malicious motes still share the positions of the root and the sensors, so that their results can be compared.
 
 
 **With a specific topology for each simulation**

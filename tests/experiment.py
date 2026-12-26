@@ -6,7 +6,7 @@ from os.path import exists, expanduser, getmtime, join
 
 from core.commands import clean, make, remake
 from core.conf.constants import EXPERIMENT_FOLDER
-from core.utils.rpla import check_structure
+from core.utils.rpla import check_structure, get_motes_from_simulation
 
 
 SIM = 'test-simulation'
@@ -24,11 +24,17 @@ class Test3Make(ExperimentTestCase):
     def setUpClass(cls):
         if exists(cls.path):
             sh.mv(cls.path, cls.backup)
-        make(SIM, ask=False, silent=True)
+        make(SIM, ask=False, silent=True, n_malicious=2)
 
     def test1_experiment_structure(self):
         """ > Is the new experiment correctly structured ? """
         self.assertTrue(check_structure(self.path))
+
+    def test2_malicious_motes(self):
+        """ > Are the malicious motes only in the simulation with these ? """
+        for sim, expected in [('with', 2), ('without', 0)]:
+            motes = get_motes_from_simulation(join(self.path, sim + '-malicious', 'simulation.csc'), as_dictionary=False)
+            self.assertEqual(len([m for m in motes if m['motetype_identifier'] == 'malicious']), expected)
 
 
 class Test4Remake(ExperimentTestCase):

@@ -94,6 +94,7 @@ DEFAULTS = {
     "minimum-distance-from-root": MIN_DIST_BETWEEN_MOTES,
     "notes": "",
     "number-motes": 10,
+    "number-malicious-motes": 1,
     "repeat": 1,
     "target": "z1",
     "malicious-target": None,

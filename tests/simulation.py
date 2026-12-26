@@ -1,12 +1,15 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import unittest
+from itertools import combinations
 from jinja2 import Environment, FileSystemLoader
+from math import hypot
 from os import makedirs
 from os.path import join
 from tempfile import TemporaryDirectory
 
-from core.conf.constants import TEMPLATES_FOLDER
+from core.common.wsngenerator import grid, place_malicious, quadrants
+from core.conf.constants import DEFAULTS, TEMPLATES_FOLDER
 from core.utils.parser import get_application_messages
 from core.utils.rpla import logs_application_messages, write_template
 
@@ -67,3 +70,32 @@ class TestACustomMotes(unittest.TestCase):
                         with open(join(path, name + '.c'), 'w') as dst:
                             dst.write(src.read())
                 self.assertIs(logs_application_messages(path), expected)
+
+
+class TestBMaliciousMotes(unittest.TestCase):
+    """ 11. Placement of the malicious motes """
+
+    def test1_number_and_identifiers(self):
+        """ > Are the malicious motes added after the sensors, away from the root and from each other ? """
+        for algorithm in (quadrants, grid):
+            for count in (1, 2, 3, 10):
+                motes = algorithm(defaults=DEFAULTS, n=10, n_malicious=count)
+                malicious = [m for m in motes if m['type'] == 'malicious']
+                self.assertEqual([m['id'] for m in motes], [*range(11 + count)])
+                self.assertEqual([m['id'] for m in malicious], [*range(11, 11 + count)])
+                for m in malicious:
+                    self.assertGreaterEqual(hypot(m['x'], m['y']), DEFAULTS["minimum-distance-from-root"] - 1e-6)
+                for m1, m2 in combinations(malicious, 2):
+                    self.assertGreater(hypot(m1['x'] - m2['x'], m1['y'] - m2['y']), 0)
+
+    def test2_replacement(self):
+        """ > Does changing the number of malicious motes keep the other motes ? """
+        motes = quadrants(defaults=DEFAULTS, n=10)
+        self.assertEqual(place_malicious(place_malicious(motes, 3, 20), 1, 20), motes)
+
+    def test3_direction(self):
+        """ > Is a malicious mote pushed away from the root in the direction of its sensors ? """
+        motes = [{'id': 0, 'type': 'root', 'x': 0, 'y': 0}, {'id': 1, 'type': 'sensor', 'x': 0, 'y': -10}]
+        malicious = place_malicious(motes, 1, 20)[-1]
+        self.assertAlmostEqual(malicious['x'], 0)
+        self.assertAlmostEqual(malicious['y'], -20)

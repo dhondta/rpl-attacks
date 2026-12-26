@@ -128,11 +128,11 @@ def __get_network(path):
     :param path: path to the experiment (including [with-|without-malicious])
     :return: positions of the motes, colors of the motes, list of (time, mote, parent, flag)
     """
-    with_malicious = (basename(normpath(path)) == 'with-malicious')
+    simulation = sorted(get_motes_from_simulation(join(path, 'simulation.csc'), as_dictionary=False),
+                        key=lambda m: int(m['id']))
     # the Y axis of Cooja points downwards
-    motes = {n: (x, -y) for n, (x, y) in sorted(get_motes_from_simulation(join(path, 'simulation.csc')).items())}
-    malicious = max(motes) if with_malicious else None
-    colors = ['green' if n == 0 else 'red' if n == malicious else 'yellow' for n in motes]
+    motes = {int(m['id']): (float(m['x']), -float(m['y'])) for m in simulation}
+    colors = [{'root': 'green', 'malicious': 'red'}.get(m['motetype_identifier'], 'yellow') for m in simulation]
     changes = []
     with open(join(path, 'data', 'relationships.log')) as f:
         for line in f:

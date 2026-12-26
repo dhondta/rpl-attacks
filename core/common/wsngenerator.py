@@ -1,5 +1,5 @@
 # -*- coding: utf8 -*-
-from numpy import arccos, average, cos, pi, sign, sin, sqrt
+from numpy import arctan2, average, cos, pi, sign, sin, sqrt
 from random import randint, shuffle, uniform
 
 WSN_DENSITY_FACTOR = 3
@@ -25,28 +25,40 @@ def draw_wsn(motes=None, algo='quadrants', **kwargs):
     for mote in motes:
         wsn.add_node(mote['id'])
     pos = {m['id']: (m['x'], m['y']) for m in motes}
-    col = ['green'] + (len(motes) - 2) * ['blue'] + ['red']
+    col = [{'root': 'green', 'sensor': 'blue', 'malicious': 'red'}[mote['type']] for mote in motes]
     nx.draw(wsn, pos, node_color=col)
     plt.show()
 
 
-def _malicious():
+def place_malicious(motes, count=1, min_range=0):
     """
-    This function places the malicious mote in the middle of the network, not too close by the root.
+    This function adds the malicious motes to a network. With a single one, it is in the middle of the network, not too
+     close by the root. With more, the sensors are divided according to their direction from the root in as many groups
+     of the same size, and each malicious mote is in the middle of its group.
+
+    :param motes: list of motes ; the malicious ones that it already contains are replaced
+    :param count: number of malicious motes
+    :param min_range: minimum distance from the root
+    :return: the list of motes, with the malicious ones at the end
     """
-    global min_range, motes
-    # add the malicious mote in the middle of the network
-    # get the average of the squared x and y deltas
-    avg_x = average([sign(m['x']) * m['x'] ** 2 for m in motes])
-    x = sign(avg_x) * sqrt(abs(avg_x))
-    avg_y = average([sign(m['y']) * m['y'] ** 2 for m in motes])
-    y = sign(avg_y) * sqrt(abs(avg_y))
-    # if malicious mote is too close by the root, just push it away
-    radius = sqrt(x ** 2 + y ** 2)
-    if radius < min_range:
-        angle = arccos(x / radius)
-        x, y = min_range * cos(angle), min_range * sin(angle)
-    return {'id': len(motes), 'type': 'malicious', 'x': x, 'y': y, 'z': 0}
+    motes = [m for m in motes if m['type'] != 'malicious']
+    root = [m for m in motes if m['type'] == 'root']
+    sensors = sorted([m for m in motes if m['type'] == 'sensor'], key=lambda m: arctan2(m['y'], m['x']))
+    first_id = max(m['id'] for m in motes) + 1
+    malicious = []
+    for i in range(count):
+        group = root + sensors[i * len(sensors) // count:(i + 1) * len(sensors) // count]
+        # get the average of the squared x and y deltas
+        avg_x = average([sign(m['x']) * m['x'] ** 2 for m in group])
+        x = sign(avg_x) * sqrt(abs(avg_x))
+        avg_y = average([sign(m['y']) * m['y'] ** 2 for m in group])
+        y = sign(avg_y) * sqrt(abs(avg_y))
+        # if malicious mote is too close by the root, just push it away
+        if sqrt(x ** 2 + y ** 2) < min_range:
+            angle = arctan2(y, x)
+            x, y = min_range * cos(angle), min_range * sin(angle)
+        malicious.append({'id': first_id + i, 'type': 'malicious', 'x': float(x), 'y': float(y), 'z': 0})
+    return motes + malicious
 
 
 # ************************************** NETWORK GENERATION FUNCTIONS ****************************************
@@ -54,7 +66,7 @@ def _malicious():
 Each generation function generates a WSN with:
 - 1 root (with ID 0)
 - n legitimate motes
-- 1 malicious mote (with ID n+1)
+- 1 or more malicious motes (with ID's from n+1)
 
 Given the following constraints:
 - there should not by any isolated mote
@@ -68,7 +80,6 @@ def quadrants(**kwargs):
 
     :return: the list of motes (formatted as dictionaries like hereafter)
     """
-    global min_range, motes
     defaults = kwargs.pop('defaults')
     motes = [{'id': 0, 'type': "root", 'x': 0, 'y': 0, 'z': 0}]
     n = kwargs.pop('n', defaults["number-motes"])
@@ -111,9 +122,8 @@ def quadrants(**kwargs):
         if ni == n:
             break
         range_inc *= 0.75
-    # finally, add the malicious mote in the middle of the network
-    motes.append(_malicious())
-    return sorted(motes, key=lambda o: o['id'])
+    # finally, add the malicious motes
+    return place_malicious(sorted(motes, key=lambda o: o['id']), kwargs.pop('n_malicious', 1), min_range)
 
 
 def grid(**kwargs):
@@ -122,7 +132,6 @@ def grid(**kwargs):
 
     :return: the list of motes (formatted as dictionaries like hereafter)
     """
-    global min_range, motes
     defaults = kwargs.pop('defaults')
     motes = [{'id': 0, 'type': "root", 'x': 0, 'y': 0, 'z': 0}]
     n = kwargs.pop('n', defaults["number-motes"])
@@ -155,6 +164,5 @@ def grid(**kwargs):
                 y += uniform(-1, 1) * inc * .1
                 motes.append({'id': node_id, 'type': "sensor", 'x': x, 'y': y, 'z': 0})
                 node_id += 1
-    # finally, add the malicious mote in the middle of the network
-    motes.append(_malicious())
-    return sorted(motes, key=lambda o: o['id'])
+    # finally, add the malicious motes
+    return place_malicious(sorted(motes, key=lambda o: o['id']), kwargs.pop('n_malicious', 1), min_range)

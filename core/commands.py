@@ -18,6 +18,7 @@ reuse_bin_path = None
 Option = namedtuple('Option', ['section', 'key', 'type', 'description', 'choices'], defaults=(None, ))
 MAKE_OPTIONS = {
     'n': Option('simulation', 'number-motes', int, "number of sensors (excluding the root and malicious motes)"),
+    'n_malicious': Option('malicious', 'number-malicious-motes', int, "number of malicious motes"),
     'duration': Option('simulation', 'duration', int, "simulation duration in seconds"),
     'title': Option('simulation', 'title', str, "simulation title"),
     'goal': Option('simulation', 'goal', str, "simulation goal"),
@@ -139,14 +140,19 @@ def cooja(name, with_malicious=True, **kwargs):
         other_sim_path = join(kwargs['path'], 'with{}-malicious'.format(['', 'out'][with_malicious is True]))
         set_motes_to_simulation(join(other_sim_path, 'simulation.csc'), motes_after)
     # if this experiment is part of a campaign, update this
-    campaign = read_config(kwargs['path']).get('campaign')
+    config = read_config(kwargs['path'])
+    campaign = config.get('campaign')
     if campaign is not None:
         for experiment in get_experiments(campaign):
             if experiment in ['BASE', name]:
                 continue
             exp_path = join(EXPERIMENT_FOLDER, experiment)
-            set_motes_to_simulation(join(exp_path, 'with-malicious', 'simulation.csc'), motes_after)
-            set_motes_to_simulation(join(exp_path, 'without-malicious', 'simulation.csc'), motes_after)
+            motes = motes_after
+            # with another number of malicious motes, these have other positions ; hence, only update the other motes
+            if read_config(exp_path).get('n_malicious', 1) != config.get('n_malicious', 1):
+                motes = {i: position for i, position in motes_after.items() if i <= config['n']}
+            set_motes_to_simulation(join(exp_path, 'with-malicious', 'simulation.csc'), motes)
+            set_motes_to_simulation(join(exp_path, 'without-malicious', 'simulation.csc'), motes)
 
 
 @command(
@@ -436,6 +442,8 @@ def make_all(exp_file, **kwargs):
         sim_json = dict(experiments['BASE']['simulation'])
         wsn_gen = eval(sim_json.get('wsn-generation-algorithm', DEFAULTS['wsn-generation-algorithm']))
         motes = wsn_gen(defaults=DEFAULTS, **validated_parameters(experiments['BASE']))
+        # the malicious motes are placed for each experiment, as their number can be different
+        motes = [m for m in motes if m['type'] != 'malicious']
         del experiments['BASE']
     for name, params in sorted(experiments.items(), key=lambda x: x[0]):
         params['campaign'] = splitext(basename(exp_file))[0]

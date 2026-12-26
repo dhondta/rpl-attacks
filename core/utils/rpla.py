@@ -9,6 +9,7 @@ from six import string_types
 
 from core.common.helpers import *
 from core.common.wsngenerator import *
+from core.common.wsngenerator import place_malicious  # not in __all__, which lists the generation algorithms
 from core.conf.constants import *
 from core.conf.logconfig import logger
 
@@ -331,13 +332,13 @@ def render_templates(path, only_malicious=False, **params):
     templates["motes/project-conf.h"].update({
         "constants": "\n".join(["#undef {0}\n#define {0} {1}".format(*c) for c in constants.items()]),
         "rpl_log_level": ["LOG_LEVEL_NONE", "LOG_LEVEL_INFO"][params["debug"]],
-        "max_routes": params["n"] + 2,
+        "max_routes": params["n"] + params.get("n_malicious", 1) + 1,
     })
     if only_malicious:
         for name in ["motes/project-conf.h", "motes/malicious.c"]:
             write_template(join(path, "with-malicious"), env, name, **templates[name])
         return replacements
-    # generate the list of motes (first one is the root, last one is the malicious mote)
+    # generate the list of motes (first one is the root, last ones are the malicious motes)
     motes = params['motes']
     if motes is None:
         # strictly check for WSN generation function (for avoiding code injection in 'eval')
@@ -348,6 +349,10 @@ def render_templates(path, only_malicious=False, **params):
         else:
             logger.error("Bad list of motes")
             return
+    elif not any(m['type'] == 'malicious' for m in motes):
+        # e.g. a campaign with a common topology, in which the number of malicious motes depends on the experiment
+        motes = place_malicious(motes, params["n_malicious"], params["min_range"])
+    plural = ['', 's'][params["n_malicious"] > 1]
     # fill in simulation file templates
     templates["report.md"] = deepcopy(params)
     templates["motes/Makefile"]["target"] = params["target"]
@@ -356,7 +361,7 @@ def render_templates(path, only_malicious=False, **params):
     # important note: sampling period is relative to the measured time in the simulation, which is in microseconds ;
     #                  the '10 * ' thus means that we take 100 measures regardless the duration of the simulation
     templates["script.js"]["sampling_period"] = templates["script.js"]["timeout"] * 10
-    templates["simulation.csc"]["title"] = params["title"] + ' (with the malicious mote)'
+    templates["simulation.csc"]["title"] = params["title"] + ' (with the malicious mote{})'.format(plural)
     templates["simulation.csc"]["goal"] = params["goal"]
     templates["simulation.csc"]["notes"] = params["notes"]
     templates["simulation.csc"]["interference_range"] = params["int_range"]
@@ -374,8 +379,8 @@ def render_templates(path, only_malicious=False, **params):
     del templates["motes/root.c"]
     del templates["motes/sensor.c"]
     del templates["motes/malicious.c"]
-    templates["simulation.csc"]["title"] = params["title"] + ' (without the malicious mote)'
-    templates["simulation.csc"]["motes"] = motes[:-1]
+    templates["simulation.csc"]["title"] = params["title"] + ' (without the malicious mote{})'.format(plural)
+    templates["simulation.csc"]["motes"] = [m for m in motes if m['type'] != 'malicious']
     del templates["simulation.csc"]["mote_types"][-1]
     # render the templates for the simulation without the malicious mote
     for name, kwargs in templates.items():
@@ -437,6 +442,9 @@ def validated_parameters(dictionary):
                                        lambda x: isinstance(x, int) and x > 0, "is not an integer greater than 0")
     params["n"] = get_parameter(dictionary, "simulation", "number-motes",
                                 lambda x: isinstance(x, int) and x > 0, "is not an integer greater than 0")
+    params["n_malicious"] = get_parameter(dictionary, "malicious", "number-malicious-motes",
+                                          lambda x: isinstance(x, int) and 0 < x <= params["n"],
+                                          "is not an integer between 1 and the number of sensors")
     params["repeat"] = get_parameter(dictionary, "simulation", "repeat",
                                      lambda x: isinstance(x, int) and x > 0, "is not an integer greater than 0")
     params["target"] = get_parameter(dictionary, "simulation", "target",
