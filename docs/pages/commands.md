@@ -66,7 +66,7 @@ With Docker, use `make console < script.txt`.
 
 > This will list all existing items of the specified type from the experiment folder.
 >
->  `type-of-item`: `experiments` or `campaigns`
+>  `type-of-item`: `experiments`, `campaigns` or `wsn-generation-algorithms`
 
 - **`setup`**
 
@@ -141,6 +141,10 @@ With Docker, use `make console < script.txt`.
 >
 >  `ext_lib`: external RPL library for the malicious mote
 
+- **`remake`**`name`
+
+> This will compile the malicious mote of the simulation named 'name' again, e.g. after a change to its building blocks. The network and the other motes are unchanged.
+
 - **`report`**`name [theme]`
 
 > This will make a PDF report from the `report.md` template contained in an experiment.
@@ -154,6 +158,10 @@ With Docker, use `make console < script.txt`.
 
 ## Campaign
 
+- **`clean_all`**`simulation-campaign-json-file`
+
+> This will remove the experiments of a campaign. The JSON file is kept.
+
 - **`demo`**
 
 > This will process (copy, `make_all` then `run_all`) the campaign file named 'rpl-attacks.json' contained in the 'examples' folder of the framework.
@@ -164,7 +172,7 @@ With Docker, use `make console < script.txt`.
 
 - **`make_all`**`simulation-campaign-json-file`
 
-> This will generate a campaign of simulations from a JSON file.
+> This will generate a campaign of simulations from a JSON file. The existing experiments with the same names are removed first.
 
 - **`prepare`**`simulation-campaign-json-file`
 
