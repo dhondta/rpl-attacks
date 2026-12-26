@@ -7,7 +7,8 @@ This section shows how to use the framework for making simulations and campaigns
 **1. Open the console** (you should see something like in the following screenshot)
 
 ```shell-session
-rpl-attacks$ python3 main.py
+rpl-attacks$ make console         # with Docker
+rpl-attacks$ python3 main.py      # without Docker
 ```
 
 ![RPL Attacks Framework console](img/rpl-attacks.png)
@@ -54,7 +55,12 @@ The related paths are the followings :
 
 ## Quick Start (from the command line)
 
-Any command of the console can also be run directly with `python3 main.py [command] [arguments]`.
+Any command of the console can also be run directly:
+
+- with Docker: `make run CMD="[command] [arguments]"`
+- without Docker: `python3 main.py [command] [arguments]`
+
+The examples of this documentation use the second form. With Docker, `python3 main.py prepare test-campaign` becomes `make run CMD="prepare test-campaign"`.
 
 **1. Create a simulation campaign file from the template**
 
@@ -101,6 +107,7 @@ user@host:rpl-attacks>> demo
 Or simply launch the `demo` command from the command line:
 
 ```shell-session
-rpl-attacks$ python3 main.py demo
+rpl-attacks$ make run CMD=demo         # with Docker
+rpl-attacks$ python3 main.py demo      # without Docker
 ```
 

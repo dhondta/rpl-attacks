@@ -29,7 +29,7 @@ rpl-attacks$ python3 main.py test
 or Docker:
 
 ```shell-session
-rpl-attacks$ docker build -t rpl-attacks . && docker run --rm rpl-attacks test
+rpl-attacks$ make build test
 ```
 
 The `build` workflow (`.github/workflows/tests.yml`) does the same with Python 3.10 to 3.13, on every push and pull request to `master`.

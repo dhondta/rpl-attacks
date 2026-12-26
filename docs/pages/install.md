@@ -8,12 +8,34 @@ The Docker image includes the framework, Contiki-NG, Cooja and the compiler. It 
 
 ```shell-session
 $ git clone https://github.com/dhondta/rpl-attacks.git && cd rpl-attacks
+rpl-attacks$ make console
+```
+
+This builds the image the first time, then opens the console. The `Makefile` provides these shortcuts, and uses `sudo` if your user cannot access Docker:
+
+Command | Description
+--- | ---
+`make` | list the shortcuts and their variables
+`make build` | build the image, or update it after a change
+`make console` | open the console
+`make gui` | open the console with access to the display, for Cooja's window (Linux host with X11 or XWayland)
+`make run CMD="run my-simulation"` | run a single command of the framework
+`make test` | run the tests
+`make clean` | remove the image ; the experiments are kept
+
+Set `EXPERIMENTS` to use another folder than `~/Experiments`, e.g. `make console EXPERIMENTS=/data/experiments`, and `DEVICE` to give access to a plugged mote, e.g. `make run CMD="build my-simulation" DEVICE=/dev/ttyUSB0`.
+
+**Update** the framework with `git pull`, then `make build` ; the `update` command does not apply to the image. Contiki-NG is set to a commit that the framework is tested with ; use another one with `make build CONTIKI_NG_REF=[commit]`.
+
+### Without the Makefile
+
+```shell-session
 rpl-attacks$ docker build -t rpl-attacks .
 rpl-attacks$ mkdir -p ~/Experiments
 rpl-attacks$ docker run --rm -it -v ~/Experiments:/home/user/Experiments rpl-attacks
 ```
 
-This opens the console. The experiments are in `~/Experiments` on the host and belong to the owner of this folder. Create it before the first run, otherwise Docker creates it as root.
+The experiments are in `~/Experiments` on the host and belong to the owner of this folder. Create it before the first run, otherwise Docker creates it as root.
 
 **Run a single command**, e.g. the tests:
 
@@ -35,7 +57,7 @@ $ docker run --rm -it --ipc=host -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix \
 $ docker run --rm -it --device /dev/ttyUSB0 -v ~/Experiments:/home/user/Experiments rpl-attacks build my-simulation
 ```
 
-**Update** the framework by pulling the repository and building the image again ; the `update` command does not apply to the image. Contiki-NG is set to a commit that the framework is tested with ; use another one with `docker build --build-arg CONTIKI_NG_REF=[commit] -t rpl-attacks .`.
+**Use another commit of Contiki-NG** with `docker build --build-arg CONTIKI_NG_REF=[commit] -t rpl-attacks .`.
 
 -----
 

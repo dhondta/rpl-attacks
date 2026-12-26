@@ -53,10 +53,10 @@ With Docker, everything is included:
 
  ```
  $ git clone https://github.com/dhondta/rpl-attacks.git && cd rpl-attacks
- $ docker build -t rpl-attacks .
- $ mkdir -p ~/Experiments
- $ docker run --rm -it -v ~/Experiments:/home/user/Experiments rpl-attacks
+ $ make console
  ```
+
+This builds the image the first time, then opens the console. The experiments are in `~/Experiments`. `make` lists the other shortcuts.
 
 Without Docker, the framework requires Linux, Python 3.10 or later, [Contiki-NG](https://github.com/contiki-ng/contiki-ng), a JDK for building Cooja and the MSP430 toolchain. See the [installation page](https://rpl-attacks.readthedocs.io/en/latest/install.html) for the prerequisites.
 
@@ -85,7 +85,8 @@ Open the console like before and type:
 Or simply launch the `demo` command from the command line:
 
  ```
- rpl-attacks$ python3 main.py demo
+ rpl-attacks$ make run CMD=demo         # with Docker
+ rpl-attacks$ python3 main.py demo      # without Docker
  ```
 
 
@@ -94,7 +95,8 @@ Or simply launch the `demo` command from the command line:
 1. Open the console (you should see something like in the following screenshot)
 
  ```
- ./rpl-attacks$ python3 main.py
+ rpl-attacks$ make console              # with Docker
+ rpl-attacks$ python3 main.py           # without Docker
  ```
  
  <p align="center"><img src="https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/rpl-attacks.png"></p>

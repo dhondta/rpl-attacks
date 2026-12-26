@@ -1,6 +1,6 @@
 This section explains each command included in the console of the framework.
 
-Commands are used by typing **``python3 main.py [command here]``** (e.g. ``python3 main.py run hello-flood``) or in the framework's console (e.g. ``run hello-flood``).
+Commands are used by typing **``python3 main.py [command here]``** (e.g. ``python3 main.py run hello-flood``) or in the framework's console (e.g. ``run hello-flood``). With Docker, replace ``python3 main.py [command here]`` with ``make run CMD="[command here]"`` (e.g. ``make run CMD="run hello-flood"``) ; see [*Installation*](install.md#docker).
 
 Arguments are separated by spaces ; options are given as ``name=value``. Use quotes for values with spaces, e.g. ``make my-simulation title="My simulation"``. A command run with ``python3 main.py`` exits with a non-zero code if it fails. ``python3 main.py --help`` displays the general options.
 
@@ -48,6 +48,8 @@ run_all my-campaign
 rpl-attacks$ python3 main.py < script.txt
 ```
 
+With Docker, use `make console < script.txt`.
+
 ## Maintenance
 
 - **`config`**`[contiki_folder] [experiments_folder]`
@@ -57,6 +59,8 @@ rpl-attacks$ python3 main.py < script.txt
 >  `contiki_folder`: path to Contiki-NG installation [default: ~/contiki-ng]
 >
 >  `experiments_folder`: path to your experiments [default: Experiments]
+>
+> With Docker, this is not needed: set the experiments folder with `make console EXPERIMENTS=[folder]`.
 
 - **`list`**`type-of-item`
 
@@ -74,7 +78,7 @@ rpl-attacks$ python3 main.py < script.txt
 
 - **`update`**
 
-> This will attempt to update Git repositories of Contiki-NG and RPL Attacks Framework. Only fast-forward updates of the current branches are made, so that local changes are never lost.
+> This will attempt to update Git repositories of Contiki-NG and RPL Attacks Framework. Only fast-forward updates of the current branches are made, so that local changes are never lost. With Docker, use `git pull` then `make build` instead.
 
 - **`versions`**
 
@@ -92,6 +96,8 @@ rpl-attacks$ python3 main.py < script.txt
 > This will open Cooja and load simulation named 'name' in its version with or without the malicious mote.
 >
 >  `with-malicious-mote`: flag for starting the simulation with/without the malicious mote [default: true]
+>
+> With Docker, this requires access to the display: use `make gui` instead of `make console`, or `make gui CMD="cooja my-simulation"`.
 
 - **`make`**`name [option=value ...]`
 
@@ -175,5 +181,7 @@ rpl-attacks$ python3 main.py < script.txt
 
 - **`build`**`name`
 
-> This will the malicious mote from the simulation directory named 'name' and upload it to the target hardware.
+> This will build the malicious mote from the simulation directory named 'name' and upload it to the target hardware.
+>
+> With Docker, this requires access to the device, e.g. `make run CMD="build my-simulation" DEVICE=/dev/ttyUSB0`.
 
