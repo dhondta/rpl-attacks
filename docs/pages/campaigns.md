@@ -115,6 +115,40 @@ Same as for the structure with **BASE**, except that this block is not present a
 
 -----
 
+## Custom Motes
+
+The default motes (`dummy`) do not send anything on their own, while the `echo` sensors send a message every 15 seconds to the root, which replies. For using your own application instead:
+
+**1. Write a C file** for Contiki-NG in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`, named `root-[name].c`, `sensor-[name].c` or `malicious-[name].c`. The easiest is to start from a copy of the `echo` motes. The root must create the DODAG with `NETSTACK_ROUTING.root_start()`.
+
+**2. Select it by its name**, either in the JSON file (`root`, `sensor` or `type` field) or with the `make` command:
+
+```shell-session
+user@host:rpl-attacks>> make my-simulation mtype_root=echo mtype_sensor=my-application
+```
+
+With Docker, first run `make build` for including your file in the image.
+
+**Limits**: a mote is made of a single C file and must fit in the memory of the target (`z1` or `sky`). The `Makefile` and `project-conf.h` are common to all the motes ; especially, TCP is disabled and no additional module of Contiki-NG is included (e.g. CoAP).
+
+**Delivery ratio and latency**: these are computed if the motes log their messages like the `echo` ones, that is, with the following lines:
+
+```c
+/* in the sensor, before sending */
+LOG_INFO("Client sending to ");
+LOG_INFO_6ADDR(&root_ipaddr);
+LOG_INFO_(" (msg: %s)\n", buf);
+
+/* in the root, when receiving */
+LOG_INFO("Server received: '%.*s' from ", datalen, (const char *)data);
+LOG_INFO_6ADDR(sender_addr);
+LOG_INFO_("\n");
+```
+
+Each message of a mote must be unique, e.g. with a sequence number. The latency is measured between these two lines, hence it includes a few milliseconds for printing them. Only the messages from the sensors to the root are considered, not the replies.
+
+-----
+
 ## Examples
 
 Example JSON for a campaign with a BASE simulation as a template for the other simulations (with the same topology) :

@@ -19,6 +19,8 @@ rpl-attacks$ python3 main.py run_all test-campaign
 
 When the processing will be done, a first PDF report will be generated and available in each related experiment folder.
 
+If the motes exchange application messages, like the `echo` ones, the report also shows the **delivery ratio** and the **latency** of these messages. The values are in `results/application.csv`, in the folder of each simulation (`with-malicious` and `without-malicious`). See [*Custom motes*](campaigns.md#custom-motes) for having these with your own motes.
+
 **2. Fine-tune the report(s)**
 
 In each experiment folder, edit `report.md`. Especially,

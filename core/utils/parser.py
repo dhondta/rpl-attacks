@@ -7,8 +7,9 @@ from csv import DictReader, DictWriter
 from matplotlib import pyplot
 from PIL import Image
 from io import BytesIO
+from ipaddress import ip_address
 from os.path import basename, isdir, join, normpath, pardir
-from re import finditer, match, MULTILINE
+from re import escape, finditer, match, MULTILINE
 from subprocess import Popen, PIPE
 
 from core.conf.constants import *
@@ -17,6 +18,7 @@ from core.utils.rpla import get_available_platforms, get_motes_from_simulation
 
 
 __all__ = [
+    'get_application_messages',
     'parsing_chain',
 ]
 
@@ -36,6 +38,10 @@ def parsing_chain(path, logger=None):
     __draw_dodag(path, logger)
     __draw_network_evolution(path, logger)
     __draw_power_barchart(path, logger)
+    if read_config(join(path, pardir)).get('app_messages'):
+        messages = get_application_messages(path)
+        __convert_application_messages_to_csv(path, messages, logger)
+        __draw_application_barcharts(path, messages, logger)
 
 
 # *********************************** SIMULATION PARSING FUNCTIONS *************************************
@@ -255,3 +261,110 @@ def __draw_power_barchart(path, logger=None):
     pyplot.ylabel("Radio time (%)")
     pyplot.legend(tuple(p[0] for p in plots), tuple(i.upper() for i in items))
     pyplot.savefig(join(path, 'results', 'powertracking.png'))
+
+
+SERIAL_REGEX = r'^(?P<time>\d+)\s+ID\:(?P<mote_id>\d+)\s+.*?'
+ADDRESS_REGEX = SERIAL_REGEX + r'Tentative link-local IPv6 address: (?P<address>\S+)$'
+SENT_REGEX = SERIAL_REGEX + escape(APP_SENT) + r'\S+ \(msg: (?P<message>.*)\)$'
+RECEIVED_REGEX = SERIAL_REGEX + escape(APP_RECEIVED) + r"'(?P<message>.*)' from (?P<address>\S+)$"
+
+
+def get_application_messages(path):
+    """
+    This function matches the messages sent by the sensors with those received by the root (from ./data/serial.log).
+     Each message of a given sensor must be unique, e.g. thanks to a sequence number.
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :return: dictionary with, for each sensor, the list of its messages as [time sent, time received or None] (in us)
+    """
+    motes = get_motes_from_simulation(join(path, 'simulation.csc'), as_dictionary=False)
+    messages = {int(m['id']): {} for m in motes if m['motetype_identifier'] == 'sensor'}
+    ids = {}
+
+    def interface_id(address):
+        try:
+            return int(ip_address(address)) & (2 ** 64 - 1)
+        except ValueError:  # e.g. mixed with another output
+            return
+
+    with open(join(path, 'data', 'serial.log'), errors='replace') as f:
+        for line in f:
+            line = line.rstrip('\r\n')
+            m = match(ADDRESS_REGEX, line)
+            if m is not None:
+                ids[interface_id(m.group('address'))] = int(m.group('mote_id'))
+                continue
+            m = match(SENT_REGEX, line)
+            if m is not None:
+                if int(m.group('mote_id')) in messages:
+                    messages[int(m.group('mote_id'))][m.group('message')] = [int(m.group('time')), None]
+                continue
+            m = match(RECEIVED_REGEX, line)
+            if m is not None:
+                sent = messages.get(ids.get(interface_id(m.group('address'))), {}).get(m.group('message'))
+                if sent is not None and sent[1] is None:  # a message could be received twice
+                    sent[1] = int(m.group('time'))
+    return {mote_id: list(sent.values()) for mote_id, sent in sorted(messages.items())}
+
+
+def __get_latencies(messages):
+    """
+    This function gets the latencies, in milliseconds, of the messages that were received.
+    """
+    return [(received - sent) / 1000 for sent, received in messages if received is not None]
+
+
+def __convert_application_messages_to_csv(path, messages, logger=None):
+    """
+    This function creates a CSV file (to ./results) with the delivery ratio and the latency for each sensor.
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :param messages: application messages per sensor
+    :param logger: logging.Logger instance
+    """
+    if logger:
+        logger.debug(" > Computing delivery ratio and latency...")
+    with open(join(path, 'results', 'application.csv'), 'w') as f:
+        writer = DictWriter(f, delimiter=',', fieldnames=['mote_id', 'sent', 'received', 'delivery_ratio',
+                                                          'average_latency_ms', 'maximum_latency_ms'])
+        writer.writeheader()
+        for mote_id, sent in messages.items():
+            latencies = __get_latencies(sent)
+            row = {'mote_id': mote_id, 'sent': len(sent), 'received': len(latencies)}
+            if len(sent) > 0:
+                row['delivery_ratio'] = round(len(latencies) / len(sent), 4)
+            if len(latencies) > 0:
+                row['average_latency_ms'] = round(sum(latencies) / len(latencies), 1)
+                row['maximum_latency_ms'] = round(max(latencies), 1)
+            writer.writerow(row)
+
+
+def __draw_application_barcharts(path, messages, logger=None):
+    """
+    This function plots the delivery ratio and the average latency for each sensor (to ./results).
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :param messages: application messages per sensor
+    :param logger: logging.Logger instance
+    """
+    if logger:
+        logger.debug(" > Drawing delivery ratio and latency bar charts to PNG...")
+    pyplot.clf()
+    latencies = {mote_id: __get_latencies(sent) for mote_id, sent in messages.items()}
+    sent, received = sum(map(len, messages.values())), sum(map(len, latencies.values()))
+    ind, labels = numpy.arange(len(messages)), tuple(messages)
+    axes = pyplot.subplot(2, 1, 1)
+    bars = axes.bar(ind, [100 * len(latencies[i]) / max(len(messages[i]), 1) for i in messages], color='b')
+    # a mote that did not join the DODAG does not send anything, hence the ratio is not enough
+    axes.bar_label(bars, ['{}/{}'.format(len(latencies[i]), len(messages[i])) for i in messages], fontsize=7)
+    axes.set_title("Messages received by the root ({} of {})".format(received, sent))
+    axes.set_ylabel("Delivery ratio (%)")
+    axes.set_ylim(0, 110)
+    axes.set_xticks(ind, labels)
+    axes = pyplot.subplot(2, 1, 2)
+    axes.bar(ind, [sum(latencies[i]) / max(len(latencies[i]), 1) for i in messages], color='g')
+    axes.set_ylabel("Average latency (ms)")
+    axes.set_xlabel("Mote")
+    axes.set_xticks(ind, labels)
+    pyplot.tight_layout()
+    pyplot.savefig(join(path, 'results', 'application.png'))

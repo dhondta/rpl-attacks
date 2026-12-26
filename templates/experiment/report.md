@@ -95,4 +95,25 @@ The power tracking is depicted in the following pictures:
 <p class="textbox">
 Insert your comments here.
 </p>
+{% if app_messages %}
+#### Application Analysis
 
+The following pictures show the messages sent by the sensors that the root received, and their average latency:
+
+<div class="left">
+  <figure>
+    <img src="without-malicious/results/application.png" alt="ERROR">
+    <figcaption>Fig 7 - Delivery ratio and latency for the simulation without the malicious mote.</figcaption>
+  </figure> 
+</div>
+<div class="right">
+  <figure>
+    <img src="with-malicious/results/application.png" alt="ERROR">
+    <figcaption>Fig 8 - Delivery ratio and latency for the simulation with the malicious mote.</figcaption>
+  </figure> 
+</div>
+
+<p class="textbox">
+Insert your comments here.
+</p>
+{% endif %}

@@ -192,6 +192,7 @@ def make(name, ask=True, **kwargs):
                ('motes/{}.c'.format(params["mtype_sensor"]), 'motes/sensor.c'),
                ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'),
                'motes/Makefile', 'motes/project-conf.h', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
+    params["app_messages"] = logs_application_messages(join(templates, 'motes'))
     # create experiment's files from templates then clean the templates folder
     replacements = render_templates(path, **params)
     # then clean the temporary folder with templates

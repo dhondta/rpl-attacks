@@ -27,9 +27,11 @@ __all__ = [
     'list_experiments',
     'list_mote_types',
     'list_wsn_gen_algorithms',
+    'logs_application_messages',
     'render_campaign',
     'render_templates',
     'validated_parameters',
+    'write_template',
 ]
 
 
@@ -214,6 +216,21 @@ def list_experiments(check=True):
     return sorted([d for d in listdir(EXPERIMENT_FOLDER)
                    if isdir(join(EXPERIMENT_FOLDER, d)) and not d.startswith('.') and (not check or
                    check_structure(join(EXPERIMENT_FOLDER, d)))])
+
+
+def logs_application_messages(path):
+    """
+    This function checks if the root and the sensors log their application messages, that is, if the delivery ratio and
+     the latency can be computed from the serial output of the motes.
+
+    :param path: path to the folder with root.c and sensor.c
+    :return: True if the messages are logged, otherwise False
+    """
+    for name, marker in [('root.c', APP_RECEIVED), ('sensor.c', APP_SENT)]:
+        with open(join(path, name)) as f:
+            if marker not in f.read():
+                return False
+    return True
 
 
 def list_mote_types(mote_type, strip=True):
@@ -474,6 +491,10 @@ def write_template(path, env, name, **kwargs):
     :param kwargs: parameters associated to this template
     """
     logger.debug(" > Setting template file: {}".format(name))
+    # C files are not templates: e.g. '{{' is valid in C but would be interpreted by Jinja
+    if name.endswith('.c'):
+        copy_files(env.loader.searchpath[0], path, name)
+        return
     template = env.get_template(name).render(**kwargs)
     with open(join(path, name), "w") as f:
         f.write(template)
