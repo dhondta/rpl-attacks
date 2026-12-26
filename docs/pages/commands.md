@@ -105,6 +105,8 @@ With Docker, use `make console < script.txt`.
 >
 >  `n`: number of sensors (excluding the root and malicious motes)
 >
+>  `n_malicious`: number of malicious motes [default: 1]
+>
 >  `duration`: simulation duration in seconds
 >
 >  `title`: simulation title (between quotes if it has spaces)

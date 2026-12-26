@@ -9,6 +9,8 @@ from os.path import abspath, dirname, exists, expanduser, join, pardir
 
 
 __all__ = [
+    'APP_RECEIVED',
+    'APP_SENT',
     'BANNER',
     'CONTIKI_FILES',
     'CONTIKI_FOLDER',
@@ -74,6 +76,10 @@ CONTIKI_FILES = [
 # Mote platforms that Cooja can emulate for the simulations
 PLATFORMS = ['sky', 'z1']
 
+# Messages that the motes log when sending and receiving application data (see the 'echo' motes)
+APP_SENT = "Client sending to "
+APP_RECEIVED = "Server received: "
+
 # simulation default parameters
 MIN_DIST_BETWEEN_MOTES = 20.0
 MAX_DIST_BETWEEN_MOTES = 50.0
@@ -88,6 +94,7 @@ DEFAULTS = {
     "minimum-distance-from-root": MIN_DIST_BETWEEN_MOTES,
     "notes": "",
     "number-motes": 10,
+    "number-malicious-motes": 1,
     "repeat": 1,
     "target": "z1",
     "malicious-target": None,
