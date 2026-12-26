@@ -22,7 +22,7 @@ or
 rpl-attacks$ python3 main.py
 ```
 
-![RPL Attacks Framework console](imgs/rpl-attacks.png)
+![RPL Attacks Framework console](img/rpl-attacks.png)
 
 **2. Create a campaign of simulations**
 

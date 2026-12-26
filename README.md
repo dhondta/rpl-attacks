@@ -1,9 +1,9 @@
-<p align="center"><img src="https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/logo.png"></p>
+<p align="center"><img src="https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/logo.png"></p>
 <h1 align="center">RPL Attacks Framework <a href="https://twitter.com/intent/tweet?text=RPL%20Attacks%20Framework%20-%20Framework%20for%20simulating%20WSN%20with%20a%20malicious%20mote%20based%20on%20Contiki%20for%20attacking%20the%20RPL%20protocol.%0D%0Ahttps%3a%2f%2fgithub%2ecom%2fdhondta%2frpl-attacks%0D%0A&hashtags=python,simulation,framework,contiki,rpl,wsn,sensors"><img src="https://img.shields.io/badge/Tweet--lightgrey?logo=twitter&style=social" alt="Tweet" height="20"/></a></h1>
 <h3 align="center">Make simulations of a WSN with a malicious mote for attacking the RPL protocol.</h3>
 
 [![Read The Docs](https://readthedocs.org/projects/rpl-attacks/badge/?version=latest)](https://rpl-attacks.readthedocs.io/en/latest/?badge=latest)
-[![Known Vulnerabilities](https://snyk.io/test/github/dhondta/rpl-attacks/badge.svg?targetFile=requirements.txt)](https://snyk.io/test/github/dhondta/rpl-attacks?targetFile=requirements.txt)
+[![Security](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml)
 [![DOI](https://zenodo.org/badge/22624/dhondta/rpl-attacks.svg)](https://zenodo.org/badge/latestdoi/22624/dhondta/rpl-attacks)
 [![Black Hat Arsenal Europe 2018](https://raw.githubusercontent.com/toolswatch/badges/master/arsenal/europe/2018.svg?sanitize=true)](https://www.blackhat.com/eu-18/arsenal/schedule/index.html#rpl-attacks-framework-attacking-rpl-in-wsns-12671)
 [![Vagrant](https://img.shields.io/badge/vagrant-1.0.0-blue.svg)](https://app.vagrantup.com/dhondta/boxes/rpl-attacks)
@@ -22,29 +22,29 @@ See the [Wiki](https://github.com/dhondta/rpl-attacks/wiki) for additional docum
 
 The malicious mote has 3, 7, 10 in its range                               |  Power tracking without the malicious mote                                                |  Power tracking with the malicious mote
 :-------------------------------------------------------------------------:|:-----------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:
-![The malicious mote has 3, 7, 10 in its range](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/flooding-dag.png) | ![Power tracking without the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/flooding-powertracking-without.png) | ![Power tracking with the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/flooding-powertracking-with.png)
+![The malicious mote has 3, 7, 10 in its range](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/flooding-dag.png) | ![Power tracking without the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/flooding-powertracking-without.png) | ![Power tracking with the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/flooding-powertracking-with.png)
 
 #### Test case 2: versioning attack
 
 Legitimate DODAG                                         |  Versioning attack in action (global repair)
 :-------------------------------------------------------:|:-----------------------------------------------------:
-![Legitimate DODAG](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/versioning-dag-without.png) | ![Versioning attack](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/versioning-dag-with.png)
+![Legitimate DODAG](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/versioning-dag-without.png) | ![Versioning attack](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/versioning-dag-with.png)
 
 Power tracking without the malicious mote                          |  Power tracking with the malicious mote
 :-----------------------------------------------------------------:|:---------------------------------------------------------------:
-![Power tracking without the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/versioning-powertracking-without.png) | ![Power tracking with the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/versioning-powertracking-with.png)
+![Power tracking without the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/versioning-powertracking-without.png) | ![Power tracking with the malicious mote](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/versioning-powertracking-with.png)
 
 #### Test case 3a: blackhole attack
 
 Legitimate DODAG                                               |  Blackhole attack in action
 :-------------------------------------------------------------:|:-----------------------------------------------------------:
-![Legitimate DODAG](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/blackhole-attack-ex1-without.png) | ![Blackhole attack](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/blackhole-attack-ex1-with.png)
+![Legitimate DODAG](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/blackhole-attack-ex1-without.png) | ![Blackhole attack](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/blackhole-attack-ex1-with.png)
 
 #### Test case 3b: blackhole attack
 
 Legitimate DODAG                                               |  Blackhole attack in action
 :-------------------------------------------------------------:|:-----------------------------------------------------------:
-![Legitimate DODAG](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/blackhole-attack-ex2-without.png) | ![Blackhole attack](https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/blackhole-attack-ex2-with.png)
+![Legitimate DODAG](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/blackhole-attack-ex2-without.png) | ![Blackhole attack](https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/blackhole-attack-ex2-with.png)
 
 
 ## :cd: Installation
@@ -90,7 +90,7 @@ Legitimate DODAG                                               |  Blackhole atta
 
  > **Using Instant Contiki or another distribution**:
  > 
- > The full manual installation procedure is available [here](https://rpl-attacks.readthedocs.io/en/latest/install/#manual-installation) and mentions [InstantContiki](https://sourceforge.net/projects/contiki/files/Instant%20Contiki/) but it is advised to use the [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) as it was fully tested.
+ > The full manual installation procedure is available [here](https://rpl-attacks.readthedocs.io/en/latest/install.html#manual-installation) and mentions [InstantContiki](https://sourceforge.net/projects/contiki/files/Instant%20Contiki/) but it is advised to use the [Vagrant box](https://app.vagrantup.com/dhondta/boxes/rpl-attacks) as it was fully tested.
 
 
 ## :sunglasses: Demonstration
@@ -124,7 +124,7 @@ Or simply launch the `demo` command with Fabric:
  ./rpl-attacks$ fab console
  ```
  
- <p align="center"><img src="https://github.com/dhondta/rpl-attacks/raw/master/doc/imgs/rpl-attacks.png"></p>
+ <p align="center"><img src="https://github.com/dhondta/rpl-attacks/raw/master/docs/pages/img/rpl-attacks.png"></p>
 
 2. Create a campaign of simulations
 
@@ -134,7 +134,7 @@ Or simply launch the `demo` command with Fabric:
 
 3. Go to your experiments folder (default: `~/Experiments`) and edit your new `sample-attacks.json` to suit your needs
 
-  See [*How to create a campaign of simulations ?*](https://github.com/dhondta/rpl-attacks/blob/master/doc/campaigns.md) for more information.
+  See [*How to create a campaign of simulations ?*](https://github.com/dhondta/rpl-attacks/blob/master/docs/pages/campaigns.md) for more information.
 
 4. Make the simulations
 
@@ -162,13 +162,7 @@ In case of bug, there should be a **crash report generated in the folder of the 
  
 For contributions or suggestions, please [open an Issue](https://github.com/dhondta/rpl-attacks/issues/new) and clearly explain, using an example or a use case if appropriate.
 
-If you want to build new RPL attacks, please refer to the [*How to make new building blocks ?*](https://github.com/dhondta/rpl-attacks/blob/master/doc/building-blocks.md) section. In this case, please submit your new attack through a Pull Request.
+If you want to build new RPL attacks, please refer to the [*How to make new building blocks ?*](https://github.com/dhondta/rpl-attacks/blob/master/docs/pages/building-blocks.md) section. In this case, please submit your new attack through a Pull Request.
 
-
-## :clap:  Supporters
-
-[![Stargazers repo roster for @dhondta/rpl-attacks](https://reporoster.com/stars/dark/dhondta/rpl-attacks)](https://github.com/dhondta/rpl-attacks/stargazers)
-
-[![Forkers repo roster for @dhondta/rpl-attacks](https://reporoster.com/forks/dark/dhondta/rpl-attacks)](https://github.com/dhondta/rpl-attacks/network/members)
 
 <p align="center"><a href="#"><img src="https://img.shields.io/badge/Back%20to%20top--lightgrey?style=social" alt="Back to top" height="20"/></a></p>

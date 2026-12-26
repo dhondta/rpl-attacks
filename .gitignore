@@ -57,6 +57,9 @@ coverage.xml
 # Sphinx documentation
 docs/_build/
 
+# MkDocs documentation
+docs/site/
+
 # PyBuilder
 target/
 
@@ -65,4 +68,4 @@ target/
 .vagrant
 .obsolete
 tmp
-doc/dev/
+docs/dev/

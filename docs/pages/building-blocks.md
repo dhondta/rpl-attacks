@@ -124,7 +124,7 @@ Building blocks will often contain a mix of several ways to alter the code.
 
 Creating a building block can always be processed according to the following process:
 
-![Building-block Creation Process](imgs/bb-creation-process.png)
+![Building-block Creation Process](img/bb-creation-process.png)
 
 The tarting point is the **attack** you want to implement. This could be either a new or existent attack.
 
