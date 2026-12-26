@@ -7,7 +7,7 @@
 [![Security](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml)
 [![DOI](https://zenodo.org/badge/22624/dhondta/rpl-attacks.svg)](https://doi.org/10.5281/zenodo.1694632)
 [![Black Hat Arsenal Europe 2018](https://img.shields.io/badge/Black%20Hat%20Arsenal-Europe%202018-black)](https://www.blackhat.com/eu-18/arsenal/schedule/index.html#rpl-attacks-framework-attacking-rpl-in-wsns-12671)
-[![License](https://img.shields.io/badge/license-AGPLv3-lightgrey)](https://github.com/dhondta/rpl-attacks/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/license-AGPLv3-lightgrey)](https://github.com/dhondta/rpl-attacks/blob/main/LICENSE)
 
 [RPL](https://tools.ietf.org/html/rfc6550) is the routing protocol of many low-power wireless networks. This framework builds malicious motes from a few lines of JSON, runs the network **with and without** them in the [Cooja](https://github.com/contiki-ng/cooja) simulator of [Contiki-NG](https://github.com/contiki-ng/contiki-ng), and gives a PDF report comparing both.
 
