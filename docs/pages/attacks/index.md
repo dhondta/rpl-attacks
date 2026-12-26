@@ -1,12 +1,13 @@
 # Attacks
 
-The framework comes with three attacks. Each one is a [building block](../building-blocks.md), that is, a small modification of RPL Classic for the malicious motes.
+The framework comes with four attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
 
 **Attack** | **Building block** | **Target** | **Main effect**
 --- | --- | --- | ---
 [Hello flood](hello-flood.md) | `hello-flood` | resources | the neighbors receive and send much more messages
 [Version number](version-number.md) | `increased-version` | resources and topology | the whole network rebuilds its routes again and again
 [Decreased rank](decreased-rank.md) | `decreased-rank` | topology and traffic | the traffic goes through the malicious mote
+[Blackhole](blackhole.md) | `decreased-rank` and `drop-messages` | traffic | the messages that go through the malicious mote are lost
 
 For running one of them:
 
@@ -31,8 +32,7 @@ These indicators rely on a capture of the whole network, which a real mote does 
 
 ## Other Attacks
 
-- **Blackhole** (dropping the messages): the [tutorial](../tutorial.md) shows how to make it.
-- **Selective forwarding**: a variant of the blackhole that only drops some of the messages.
+- **Selective forwarding**: a variant of the blackhole that only drops some of the messages. The [tutorial](../tutorial.md#going-further) shows how to make it.
 - **Wormhole**: not possible with building blocks only, as it needs two malicious motes with a private link between them.
 
 See the [academic report](../report.pdf) for a taxonomy of the attacks against RPL.

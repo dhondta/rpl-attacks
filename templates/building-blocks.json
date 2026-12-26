@@ -30,5 +30,8 @@ Building blocks consist of either RPL Classic configuration constants or single-
   },
   "decreased-rank": {
     "rpl-icmp6.c": ["set16(buffer, pos, dag->rank);", "set16(buffer, pos, ROOT_RANK(instance));"]
+  },
+  "drop-messages": {
+    "rpl-ext-header.c": ["/* Update HBH option at forwarders. */", "return 0;"]
   }
 }

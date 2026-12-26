@@ -4,6 +4,7 @@ Available Building Blocks :
  - hello-flood
  - increased-version
  - decreased-rank
+ - drop-messages
 
 Available Root mote types :
  - dummy [default]
@@ -57,16 +58,16 @@ Available Malicious mote types :
   },
   "blackhole-attack": {
     "simulation": {
-      "title": "Decreased Rank Attack",
-      "goal": "Demonstrate that this attack impacts the DODAG by channeling multiple links through the malicious node.",
-      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root, causing the DAG to be modified. This attack does not damage a network, however, combining with other building blocks could be very effective because it allows the attacker to tunnel some traffic through the malicious node (e.g. for eavesdropping).",
-      "comment-1": "On the left, one can see a typical construction of DODAG (at a time when this is maybe not stable yet and with potentially non-optimal links). On the right side, one can easily observe that the traffic is channeled through the malicious node.",
-      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "title": "Blackhole Attack",
+      "goal": "Demonstrate that this attack isolates a part of the WSN by attracting its traffic, then dropping it.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root, causing the DAG to be modified. It then drops the messages that it should forward, while it still sends its own ones for staying in the DODAG.",
+      "comment-1": "On the left, one can see a typical construction of DODAG (at a time when this is maybe not stable yet and with potentially non-optimal links). On the right side, one can observe which nodes chose the malicious node as their parent, if any. This depends on the topology: nodes in the range of the root have no reason to change.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion. The delivery ratio does: the root does not receive the messages of the nodes that are behind the malicious one anymore.",
       "root": "echo",
       "sensor": "echo"
     },
     "malicious": {
-      "building-blocks": ["decreased-rank"] // "drop-messages" still missing...
+      "building-blocks": ["decreased-rank", "drop-messages"]
     }
   }
 }

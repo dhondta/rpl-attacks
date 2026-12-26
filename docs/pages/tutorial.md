@@ -1,6 +1,10 @@
-This tutorial makes a new attack from scratch: the **blackhole**, in which the malicious mote drops the messages that it should forward. It takes about 15 minutes.
+This tutorial makes an attack from scratch: the **blackhole**, in which the malicious mote drops the messages that it should forward. It takes about 15 minutes.
 
 You need the framework [installed](install.md), and its folder for editing a file.
+
+!!! info "Already in the framework"
+
+    The result is available as the `drop-messages` building block (see [*Blackhole*](attacks/blackhole.md)). This tutorial makes it again under another name, `my-drop`, for showing the whole process.
 
 -----
 
@@ -39,7 +43,7 @@ The first branch is for the packets of the mote itself, and the second one for t
 Add this to `templates/building-blocks.json`, after a comma following the last building block:
 
 ```json
-"drop-messages": {
+"my-drop": {
   "rpl-ext-header.c": ["/* Update HBH option at forwarders. */", "return 0;"]
 }
 ```
@@ -73,10 +77,10 @@ For knowing what each part does, compare three experiments on the same network. 
     "malicious": {"building-blocks": ["decreased-rank"]}
   },
   "drop": {
-    "malicious": {"building-blocks": ["drop-messages"]}
+    "malicious": {"building-blocks": ["my-drop"]}
   },
   "blackhole": {
-    "malicious": {"building-blocks": ["decreased-rank", "drop-messages"]}
+    "malicious": {"building-blocks": ["decreased-rank", "my-drop"]}
   }
 }
 ```

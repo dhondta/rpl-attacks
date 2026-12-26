@@ -8,7 +8,7 @@ The rank of a mote increases with its distance from the root. Each mote advertis
 
 The malicious mote advertises the rank of the root, while it keeps its own rank internally. Hence, it still has a parent to forward the traffic to, and the motes that are out of the range of the root prefer it to legitimate ones.
 
-The attack does no damage on its own, but it is the first step of others: eavesdropping, or dropping the messages like in the [tutorial](../tutorial.md).
+The attack does no damage on its own, but it is the first step of others: eavesdropping, or dropping the messages like the [blackhole](blackhole.md).
 
 ## Building Block
 

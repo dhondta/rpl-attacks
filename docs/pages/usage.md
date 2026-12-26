@@ -88,7 +88,7 @@ In this case, the simulations are processed one after the other. For processing 
 
 ## Demonstration
 
-This makes and runs three attacks: hello flood, version number and decreased rank. In the console:
+This makes and runs three attacks: hello flood, version number and blackhole. In the console:
 
 ```shell-session
 user@host:rpl-attacks>> demo

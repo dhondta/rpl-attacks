@@ -183,5 +183,6 @@ The page of each attack explains its building block:
 - [Hello flood](attacks/hello-flood.md): constants and code
 - [Version number](attacks/version-number.md): code
 - [Decreased rank](attacks/decreased-rank.md): code
+- [Blackhole](attacks/blackhole.md): code, combined with the decreased rank
 
-The [tutorial](tutorial.md) goes through the whole process with a new attack, the blackhole.
+The [tutorial](tutorial.md) goes through the whole process, with the blackhole as an example.

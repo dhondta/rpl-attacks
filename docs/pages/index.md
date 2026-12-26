@@ -53,13 +53,13 @@ Without the attack | With the attack
 :---:|:---:
 ![Radio activity without the version attack](img/demo-versioning-without.png) | ![Radio activity with the version attack](img/demo-versioning-with.png)
 
-**Decreased rank**
+**Blackhole**
 
-The malicious mote (in red) advertises the rank of the root. Mote 4 chooses it as its parent, so the traffic of motes 4 and 10 goes through it. This is the first step of a blackhole attack.
+The malicious mote (in red) advertises the rank of the root, then drops the messages that it attracted. Motes 4, 7 and 9 choose it as their parent: the root receives 52 of 67 messages, instead of all of them.
 
-Without the attack | With the attack
+DODAG | Impact on the application
 :---:|:---:
-![DODAG without the rank attack](img/demo-rank-without.png) | ![DODAG with the rank attack](img/demo-rank-with.png)
+![DODAG with the blackhole](img/demo-blackhole-dodag-with.png) | ![Delivery ratio and latency with the blackhole](img/demo-blackhole-application-with.png)
 
 **Several malicious motes**
 
