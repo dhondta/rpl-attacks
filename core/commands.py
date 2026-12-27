@@ -189,6 +189,7 @@ def make(name, ask=True, **kwargs):
     ext_lib = params.get("ext_lib")
     if ext_lib and not exists(ext_lib):
         raise FrameworkError("External library does not exist !")
+    get_constants_and_replacements(params["blocks"])  # raises an error before removing anything if there is a conflict
     logger.debug(" > Creating simulation...")
     # create experiment's directories
     check_structure(path, create=True, remove=True)
@@ -277,6 +278,7 @@ def remake(name, build=False, **kwargs):
     ext_lib = params.get("ext_lib")
     if ext_lib and not exists(ext_lib):
         raise FrameworkError("External library does not exist !")
+    get_constants_and_replacements(params["blocks"])  # raises an error if there is a conflict
     logger.debug(" > Recompiling malicious mote...")
     # remove former compiled malicious mote and prepare the template
     templates = get_path(path, 'templates', create=True)

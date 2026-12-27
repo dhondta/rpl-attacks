@@ -29,7 +29,7 @@ user@host:rpl-attacks>> make my-simulation blocks=decreased-rank,selective-forwa
 
 Building blocks have no parameters. For dropping another proportion of the messages, change `50` (percent) in `templates/building-blocks.json`.
 
-`selective-forwarding` and `drop-messages` alter the same file, so these [cannot be combined](../building-blocks.md#altering-code).
+`selective-forwarding` and `drop-messages` replace the same line, so these [cannot be combined](../building-blocks.md#altering-code).
 
 ## Effect
 

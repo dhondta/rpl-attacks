@@ -44,6 +44,10 @@ A line of a building block does not exist in this version of RPL Classic. Check 
 
 This is only a warning, but the building block is **not applied**: check its name. With Docker, run `make build` after changing `templates/building-blocks.json`.
 
+### `Building blocks '[...]' and '[...]' cannot be combined`
+
+Both change the same line or the same constant in different ways, so only one of them could work. Remove one, or make a [single building block](building-blocks.md#altering-code) that does what you need.
+
 ### `Command 'make sensor.z1 [...]' failed`
 
 The mote does not compile. The error of the compiler is just above ; the line `fatal: not a git repository` can be ignored. The firmware can also be too large, especially for `sky`: simplify the mote or use `z1`.
@@ -64,7 +68,7 @@ Only one console can be open per experiments folder. Close the other one ; its P
 
 - **Position**: the malicious mote only affects its neighbors, and attracts traffic only if some motes are out of the range of the root. Open the experiment with the `cooja` command and move the malicious mote, save the simulation, then run the experiment again. You can also use [several malicious motes](commands.md#options-of-make) or more sensors.
 - **Duration**: the network needs time to settle. Use at least 120 seconds.
-- **Building block**: check that `blocks` in `simulation.conf` lists your building block, and that it is not [combined](building-blocks.md#altering-code) with another one that alters the same file.
+- **Building block**: check that `blocks` in `simulation.conf` lists your building block.
 
 ### The pictures are missing in the report
 

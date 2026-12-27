@@ -126,7 +126,7 @@ The possible keys are:
 
 !!! warning "Combining building blocks"
 
-    An experiment can use several building blocks, but not if these alter the same file, like `increased-version` and `decreased-rank`: only the lines of one of them would be replaced. In this case, make a single building block with all the lines.
+    An experiment can use several building blocks, including if these alter the same file, like `increased-version` and `decreased-rank`. However, two building blocks cannot replace the same line or set the same constant in different ways, like `drop-messages` and `selective-forwarding`: making the experiment then fails and names both.
 
 -----
 
