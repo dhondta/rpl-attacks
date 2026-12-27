@@ -80,7 +80,7 @@ Install TShark and run the experiment again. The capture itself, `data/output.pc
 
 ### My results are different each time
 
-The network is generated at random by `make`. For comparing attacks, use a [campaign](campaigns.md) with a **BASE** block, so that the experiments have the same network.
+The network is generated at random by `make`. For comparing attacks, use a [campaign](campaigns.md) with a **BASE** block, so that the experiments have the same network. Some differences remain, as each simulation has its own random seed: a mote with several good parents can choose another one.
 
 -----
 

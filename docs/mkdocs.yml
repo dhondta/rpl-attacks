@@ -17,6 +17,7 @@ nav:
     - Version Number: attacks/version-number.md
     - Decreased Rank: attacks/decreased-rank.md
     - Blackhole: attacks/blackhole.md
+    - Selective Forwarding: attacks/selective-forwarding.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md

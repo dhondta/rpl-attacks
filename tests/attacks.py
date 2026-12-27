@@ -9,7 +9,6 @@ from core.utils.parser import get_application_messages
 from core.utils.rpla import set_motes_to_simulation
 
 
-SIM = 'test-blackhole'
 RELAY, VICTIM = 1, 2
 # the victim is out of the range of the root (50m) ; it needs either the relay or the malicious mote
 MOTES = [
@@ -20,26 +19,33 @@ MOTES = [
 ]
 
 
-class TestCBlackhole(unittest.TestCase):
-    """ 12. Blackhole attack, simulated on a fixed network """
-
-    path = expanduser(join(EXPERIMENT_FOLDER, SIM))
+class AttackTestCase(unittest.TestCase):
+    """ Simulation of an attack on a fixed network """
 
     @classmethod
-    def setUpClass(cls):
+    def simulate(cls, name, blocks, duration):
+        cls.path = expanduser(join(EXPERIMENT_FOLDER, name))
         if exists(cls.path):
-            raise unittest.SkipTest("experiment '{}' already exists".format(SIM))
-        cls.addClassCleanup(clean, SIM, ask=False, silent=True)
-        make(SIM, ask=False, silent=True, n=2, duration=120, mtype_root='echo', mtype_sensor='echo',
-             blocks=['decreased-rank', 'drop-messages'])
+            raise unittest.SkipTest("experiment '{}' already exists".format(name))
+        cls.addClassCleanup(clean, name, ask=False, silent=True)
+        make(name, ask=False, silent=True, n=2, duration=duration, mtype_root='echo', mtype_sensor='echo',
+             blocks=blocks)
         for sim, motes in [('without', MOTES[:-1]), ('with', MOTES)]:
             set_motes_to_simulation(join(cls.path, sim + '-malicious', 'simulation.csc'), motes)
-        run(SIM, silent=True)
+        run(name, silent=True)
 
     def delivery_ratio(self, sim, mote_id):
         messages = get_application_messages(join(self.path, sim + '-malicious'))[mote_id]
         self.assertGreater(len(messages), 0)
         return sum(received is not None for _, received in messages) / len(messages)
+
+
+class TestCBlackhole(AttackTestCase):
+    """ 12. Blackhole attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-blackhole', ['decreased-rank', 'drop-messages'], 120)
 
     def test1_messages_arrive_without_the_attack(self):
         """ > Does the root receive the messages without the attack ? """
@@ -50,3 +56,23 @@ class TestCBlackhole(unittest.TestCase):
         """ > Are the messages dropped if they go through the malicious mote, and only these ? """
         self.assertGreater(self.delivery_ratio('with', RELAY), .5)
         self.assertLess(self.delivery_ratio('with', VICTIM), .5)
+
+
+class TestDSelectiveForwarding(AttackTestCase):
+    """ 13. Selective forwarding attack """
+
+    @classmethod
+    def setUpClass(cls):
+        # messages are dropped at random ; there must be enough of them (about 40 per sensor) for a reliable result
+        cls.simulate('test-selective-forwarding', ['decreased-rank', 'selective-forwarding'], 600)
+
+    def test1_messages_arrive_without_the_attack(self):
+        """ > Does the root receive the messages without the attack ? """
+        for mote_id in (RELAY, VICTIM):
+            self.assertGreater(self.delivery_ratio('without', mote_id), .9)
+
+    def test2_some_messages_are_dropped(self):
+        """ > Is only a part of the messages that go through the malicious mote dropped ? """
+        self.assertGreater(self.delivery_ratio('with', RELAY), .9)
+        self.assertGreater(self.delivery_ratio('with', VICTIM), .1)
+        self.assertLess(self.delivery_ratio('with', VICTIM), .9)

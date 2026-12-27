@@ -184,5 +184,6 @@ The page of each attack explains its building block:
 - [Version number](attacks/version-number.md): code
 - [Decreased rank](attacks/decreased-rank.md): code
 - [Blackhole](attacks/blackhole.md): code, combined with the decreased rank
+- [Selective forwarding](attacks/selective-forwarding.md): several lines of code, combined with the decreased rank
 
 The [tutorial](tutorial.md) goes through the whole process, with the blackhole as an example.

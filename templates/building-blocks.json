@@ -33,5 +33,11 @@ Building blocks consist of either RPL Classic configuration constants or single-
   },
   "drop-messages": {
     "rpl-ext-header.c": ["/* Update HBH option at forwarders. */", "return 0;"]
+  },
+  "selective-forwarding": {
+    "rpl-ext-header.c": [
+      ["#include \"net/packetbuf.h\"", "#include \"net/packetbuf.h\"\n#include \"lib/random.h\""],
+      ["/* Update HBH option at forwarders. */", "if(random_rand() % 100 < 50) { return 0; }"]
+    ]
   }
 }

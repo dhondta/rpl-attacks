@@ -23,7 +23,7 @@ user@host:rpl-attacks>> make my-simulation blocks=decreased-rank,drop-messages m
 
 The replaced line is in `rpl_ext_header_update`, which is called for each packet to be sent. The packet is dropped if it returns 0. This place is only reached by the packets that the mote forwards ; the [tutorial](../tutorial.md) explains how to find it.
 
-Used alone, `drop-messages` only affects the motes that happen to choose the malicious mote as their parent.
+Used alone, `drop-messages` only affects the motes that happen to choose the malicious mote as their parent. For dropping only a part of the messages, see [*Selective forwarding*](selective-forwarding.md).
 
 ## Effect
 
