@@ -7,7 +7,7 @@
 [![Security](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/rpl-attacks/actions/workflows/security.yml)
 [![DOI](https://zenodo.org/badge/22624/dhondta/rpl-attacks.svg)](https://doi.org/10.5281/zenodo.1694632)
 [![Black Hat Arsenal Europe 2018](https://img.shields.io/badge/Black%20Hat%20Arsenal-Europe%202018-black)](https://www.blackhat.com/eu-18/arsenal/schedule/index.html#rpl-attacks-framework-attacking-rpl-in-wsns-12671)
-[![License](https://img.shields.io/badge/license-AGPLv3-lightgrey)](https://github.com/dhondta/rpl-attacks/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/license-AGPLv3-lightgrey)](https://github.com/dhondta/rpl-attacks/blob/main/LICENSE)
 
 [RPL](https://tools.ietf.org/html/rfc6550) is the routing protocol of many low-power wireless networks. This framework builds malicious motes from a few lines of JSON, runs the network **with and without** them in the [Cooja](https://github.com/contiki-ng/cooja) simulator of [Contiki-NG](https://github.com/contiki-ng/contiki-ng), and gives a PDF report comparing both.
 
@@ -80,13 +80,13 @@ Without the attack | With the attack
 :---:|:---:
 ![Radio activity without the version attack](docs/pages/img/demo-versioning-without.png) | ![Radio activity with the version attack](docs/pages/img/demo-versioning-with.png)
 
-### Decreased rank
+### Blackhole
 
-The malicious mote (in red) pretends to be as close to the destination as the root. Mote 4 chooses it as its parent, so the traffic of motes 4 and 10 now goes through it: this is the first step of a blackhole.
+The malicious mote (in red) advertises the rank of the root, then drops the messages that it attracted. Motes 4, 7 and 9 choose it as their parent: the root receives **52 of 67** messages, instead of all of them.
 
-Without the attack | With the attack
+DODAG | Impact on the application
 :---:|:---:
-![DODAG without the rank attack](docs/pages/img/demo-rank-without.png) | ![DODAG with the rank attack](docs/pages/img/demo-rank-with.png)
+![DODAG with the blackhole](docs/pages/img/demo-blackhole-dodag-with.png) | ![Delivery ratio and latency with the blackhole](docs/pages/img/demo-blackhole-application-with.png)
 
 ### Several malicious motes
 
@@ -138,9 +138,12 @@ With Docker, use `make build` after changing the building blocks or adding a mot
 |---|---|
 | [Installation](https://rpl-attacks.readthedocs.io/en/latest/install.html) | With and without Docker |
 | [Usage](https://rpl-attacks.readthedocs.io/en/latest/usage.html) and [commands](https://rpl-attacks.readthedocs.io/en/latest/commands.html) | From the console, the command line or a script |
+| [Tutorial](https://rpl-attacks.readthedocs.io/en/latest/tutorial.html) | Make an attack from scratch, with the blackhole as an example |
+| [Attacks](https://rpl-attacks.readthedocs.io/en/latest/attacks/index.html) | How each attack works, its effect and how to detect it |
 | [Campaigns](https://rpl-attacks.readthedocs.io/en/latest/campaigns.html) | All the parameters, and how to use your own motes |
 | [Building blocks](https://rpl-attacks.readthedocs.io/en/latest/building-blocks.html) | How to design a new attack |
 | [Reporting](https://rpl-attacks.readthedocs.io/en/latest/report.html) | How to tune the reports |
+| [Troubleshooting](https://rpl-attacks.readthedocs.io/en/latest/troubleshooting.html) | Common problems and questions |
 
 The project started as academic work in 2016 (see the [report](https://rpl-attacks.readthedocs.io/en/latest/report.pdf)) and was presented at [Black Hat Arsenal Europe 2018](https://rpl-attacks.readthedocs.io/en/latest/bheu18-arsenal-presentation.pdf).
 

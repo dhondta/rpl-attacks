@@ -3,17 +3,25 @@ site_name: RPL Attacks Framework
 site_description: Make simulations of a WSN with a malicious mote for attacking the RPL protocol
 site_url: https://rpl-attacks.readthedocs.io
 repo_url: https://github.com/dhondta/rpl-attacks
-edit_uri: edit/master/docs/pages/
+edit_uri: edit/main/docs/pages/
 copyright: Copyright &copy; 2016 Alexandre D'Hondt
 docs_dir: pages
 nav:
   - Home: index.md
   - Installation: install.md
   - Usage: usage.md
+  - Tutorial: tutorial.md
+  - Attacks:
+    - Overview: attacks/index.md
+    - Hello Flood: attacks/hello-flood.md
+    - Version Number: attacks/version-number.md
+    - Decreased Rank: attacks/decreased-rank.md
+    - Blackhole: attacks/blackhole.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md
   - Reporting: report.md
+  - Troubleshooting: troubleshooting.md
   - Contributing: contributing.md
 extra:
   generator: false

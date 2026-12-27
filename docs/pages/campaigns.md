@@ -54,61 +54,11 @@ This creates `test-campaign.json` in your experiments folder. It starts with a c
 
 Comments (`//` and `/* */`) are allowed. All the fields are optional.
 
-**BASE**: the network and the parameters shared by all the experiments
- 
-> **simulation**
->
->  **Field** | **Value**
->  --- | ---
->  `title` | string
->  `goal` | string [default: empty]
->  `notes` | string [default: empty]
->
->> In Cooja, the *Notes* window shows these with the following layout:
->>
->> `Goal: [goal]`
->> 
->> `[notes]`
->
->  **Field** | **Value**
->  --- | ---
->  `number-motes` | positive integer, number of sensors, that is, without the root and the malicious motes [default: 10]
->  `target` | `z1` or `sky`, that is, the platforms that Cooja can emulate [default: `z1`]
->  `duration` | positive integer, duration in seconds [default: 600]
->  `debug` | boolean, for printing debug messages of the RPL library (not available with `sky` because of its limited ROM) [default: `true`]
->  `repeat` | not implemented yet
->  `root` | name of the root mote type, that is, of a C file without its `root-` prefix [default: `dummy`]
->  `sensor` | name of the sensor mote type, that is, of a C file without its `sensor-` prefix [default: `dummy`]
->  `minimum-distance-from-root` | positive number, minimum distance of the other motes from the root [default: 20]
->  `transmission-range` | number greater than `minimum-distance-from-root` [default: 50]
->  `interference-range` | positive number [default: twice the `transmission-range`]
->  `area-square-side` | number greater than or equal to `sqrt(2) * minimum-distance-from-root` [default: 200]
->  `wsn-generation-algorithm` | `quadrants` (random positions in rings around the root) or `grid` [default: `quadrants`]
-
-> There is no **malicious** section in this block ; it would be ignored.
-
-
-**[experiment]**: one block per experiment, with its name
- 
-> **simulation**
->
->> Here, the same parameters as for **simulation** in **BASE** can be entered. They override those of the **BASE** block, but the positions of the root and the sensors remain the same.
-
-> **malicious**
-> 
->  **Field** | **Value**
->  --- | ---
->  `target` | `z1` or `sky` ; this can be different from the platform of the other motes [default: same as these]
->  `type` | name of the malicious mote type, that is, of a C file without its `malicious-` prefix [default: `sensor`]
->  `building-blocks` | list of [building blocks](building-blocks.md), from `[FRAMEWORK_FOLDER]/templates/building-blocks.json` [default: none]
->  `external-library` | path to a [modified copy](building-blocks.md#using-another-rpl-library) of the RPL library [default: none]
->  `number-malicious-motes` | positive integer, not greater than `number-motes` [default: 1]
->
->> With several malicious motes, all of them have the same type, platform and building blocks. The sensors are divided in as many groups according to their direction from the root, and each malicious mote is placed in the middle of its group. Use the `cooja` command for moving them. In a campaign with a **BASE** block, experiments with a different number of malicious motes still share the positions of the root and the sensors, so that their results can be compared.
-
+- **BASE** holds the network and the parameters shared by all the experiments. It has no **malicious** section ; it would be ignored.
+- Each other block is an **experiment**, with its name. Its **simulation** section overrides the parameters of **BASE**, but the positions of the root and the sensors remain the same.
 
 **With a specific topology for each simulation**
- 
+
 Leave the **BASE** block out. Each experiment then has its own **simulation** section, with the same fields, and its own random network.
 
 **3. Make and run the campaign**
@@ -118,6 +68,48 @@ user@host:rpl-attacks>> make_all test-campaign
 user@host:rpl-attacks>> wait
 user@host:rpl-attacks>> run_all test-campaign
 ```
+
+-----
+
+## Fields
+
+### Simulation
+
+**Field** | **Value** | **Default**
+--- | --- | ---
+`title` | title of the simulation | `Default title`
+`goal` | goal, displayed in the *Notes* window of Cooja | empty
+`notes` | notes, displayed after the goal | empty
+`number-motes` | number of sensors, without the root and the malicious motes | `10`
+`target` | platform of the motes: `z1` or `sky` | `z1`
+`duration` | duration in seconds | `600`
+`debug` | log the debug messages of RPL (not available with `sky` because of its limited ROM) | `true`
+`root` | type of the root, that is, the name of a C file without its `root-` prefix | `dummy`
+`sensor` | type of the sensors, that is, the name of a C file without its `sensor-` prefix | `dummy`
+`minimum-distance-from-root` | minimum distance of the other motes from the root | `20`
+`transmission-range` | number greater than `minimum-distance-from-root` | `50`
+`interference-range` | positive number | twice `transmission-range`
+`area-square-side` | number not less than `sqrt(2) * minimum-distance-from-root` | `200`
+`wsn-generation-algorithm` | `quadrants` (random positions in rings around the root) or `grid` | `quadrants`
+`repeat` | not implemented yet | `1`
+
+### Malicious
+
+**Field** | **Value** | **Default**
+--- | --- | ---
+`building-blocks` | list of [building blocks](building-blocks.md) | none
+`number-malicious-motes` | positive integer, not greater than `number-motes` | `1`
+`type` | type of the malicious motes, that is, the name of a C file without its `malicious-` prefix | `sensor`
+`target` | `z1` or `sky` ; it can differ from the platform of the other motes | same as the others
+`external-library` | path to a [modified copy](building-blocks.md#using-another-rpl-library) of the RPL library | none
+
+The C files are in `[FRAMEWORK_FOLDER]/templates/experiment/motes/`.
+
+!!! info "Several malicious motes"
+
+    All of them have the same type, platform and building blocks. The sensors are divided in as many groups according to their direction from the root, and each malicious mote is placed in the middle of its group. Use the `cooja` command for moving them.
+
+    With a **BASE** block, experiments with a different number of malicious motes still share the positions of the root and the sensors, so that their results can be compared.
 
 -----
 

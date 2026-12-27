@@ -29,7 +29,7 @@ The sample JSON provided in `[RPL_ATTACKS_FRAMEWORK]/templates/experiments.json`
 
 ## Tuning
 
-**Altering constants**
+### Altering Constants
 
 This is about altering **RPL configuration constants** and therefore, if choosing this way to make a building block, the altered constant **MUST** start with `RPL_CONF_...` like in the example below.
 
@@ -72,7 +72,7 @@ These constants are set in the `project-conf.h` file of the malicious mote, thus
 
     When a mote joins a DODAG, it takes the parameters of the DIO that it received: DIO interval, doublings and redundancy, and lifetime of the routes. Hence, changing the related constants has no effect on a malicious *sensor* once it joined ; alter the code instead.
 
-**Altering code**
+### Altering Code
 
 Another way to tune a mote is to perform a **line replacement**, like in the example below. Just use the targeted file as the key and a tuple with the old and the new line.
 
@@ -101,7 +101,8 @@ If you want to **remove a line**, use `null` as the new line, like in the exampl
 }
 ```
 
-The possible keys are :
+The possible keys are:
+
 - `rpl.c`
 - `rpl.h`
 - `rpl-conf.h`
@@ -163,11 +164,11 @@ Decompose your attack according to RPL Classic, that is, identifying where the a
 
 **2. Identify**
 
-Identify the constants to be tuned (see [*Altering constants*](#tuning)) and the lines of code to be replaced (see [*Altering code*](#tuning)).
+Identify the constants to be tuned (see [*Altering Constants*](#altering-constants)) and the lines of code to be replaced (see [*Altering Code*](#altering-code)).
 
 **3. Write**
 
-Write the building block in the JSON format like presented in the examples of the [last section](#real-examples).
+Write the building block in the JSON format like the [existing attacks](attacks/index.md).
 
 **4. Test**
 
@@ -177,48 +178,11 @@ Test your new building block by running multiple simulations and reviewing the r
 
 ## Real Examples
 
-**Increased Version**
+The page of each attack explains its building block:
 
-This attack can be simply simulated by using a malicious mote that increases the DAG version when receiving a DIO message and then sends a new (poisoned) DIO message to its neighbours, forcing a DAG recomputation. By this mechanism, it is easy to find the line with `dag->version;` in `rpl-icmp6.c` such that simply adding a `++` will increase the DAG version by 1 and thus implement the attack.
+- [Hello flood](attacks/hello-flood.md): constants and code
+- [Version number](attacks/version-number.md): code
+- [Decreased rank](attacks/decreased-rank.md): code
+- [Blackhole](attacks/blackhole.md): code, combined with the decreased rank
 
-The building block is then :
-
-```json
-...
-  "increased-version": {
-    "rpl-icmp6.c": ["dag->version;", "dag->version++;"]
-  }
-...
-```
-
-**Hello Flood**
-
-This attack consists in repeatedly sending DIS messages to neighbours such that they will consume their power. The malicious could then immediately start sending DIS messages with a short interval of time, hence some RPL configuration constants, `RPL_CONF_DIS_START_DELAY` and `RPL_CONF_DIS_INTERVAL`, could be set to a low value. There only remains to find the place where DIS messages are triggered, that is, `rpl-timers.c`, and to add the triggering of a bunch of DIS messages.
-
-For example, the building block can be the following :
-
-```json
-...
-  "hello-flood": {
-    "RPL_CONF_DIS_INTERVAL": 0,
-    "RPL_CONF_DIS_START_DELAY": 0,
-    "rpl-timers.c": ["next_dis++;", "next_dis++; int i=0; while (i<20) {i++; dis_output(NULL);}"]
-  }
-...
-```
- 
-**Decreased Rank**
-
-> **Credit**: Many thanks to [Nicolas Müller](https://github.com/mueller91), for documenting this building block and also providing a few improvements to some core modules of the framework.
-
-This attack consists of attracting traffic by advertising a low rank. In `rpl-icmp6.c`, the function `dio_output` writes the rank of the mote (`dag->rank`) in the DIO messages. The malicious mote advertises the rank of the root (`ROOT_RANK(instance)`) instead, while its own rank remains unchanged, so that it still has a parent to forward the traffic to. Motes that are not in the range of the root then prefer the malicious mote to legitimate ones.
-
-```json
-...
-  "decreased-rank": {
-    "rpl-icmp6.c": ["set16(buffer, pos, dag->rank);", "set16(buffer, pos, ROOT_RANK(instance));"]
-  }
-...
-```
-
-With Contiki OS, this attack was made by altering `RPL_CONF_MIN_HOPRANKINC`, `RPL_MAX_RANKINC` and `INFINITE_RANK`, which has no effect with Contiki-NG.
+The [tutorial](tutorial.md) goes through the whole process, with the blackhole as an example.

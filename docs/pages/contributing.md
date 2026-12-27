@@ -10,13 +10,13 @@ For suggestions, please open an issue too and clearly explain, using an example 
 
 ## Security
 
-Please do **not** report vulnerabilities in public issues. See the [security policy](https://github.com/dhondta/rpl-attacks/blob/master/SECURITY.md): report them privately through the repository's *Security* tab (*Report a vulnerability*).
+Please do **not** report vulnerabilities in public issues. See the [security policy](https://github.com/dhondta/rpl-attacks/blob/main/SECURITY.md): report them privately through the repository's *Security* tab (*Report a vulnerability*).
 
-Dependencies are audited with [pip-audit](https://github.com/pypa/pip-audit) by the `security` workflow (`.github/workflows/security.yml`), on every push and pull request to `master` and weekly.
+Dependencies are audited with [pip-audit](https://github.com/pypa/pip-audit) by the `security` workflow (`.github/workflows/security.yml`), on every push and pull request to `main` and weekly.
 
 ## Adding attacks
 
-See [*Building Blocks*](building-blocks.md) for how to make a new attack, then submit it through a Pull Request.
+Follow the [tutorial](tutorial.md) and see [*Building Blocks*](building-blocks.md) for how to make a new attack, then submit it through a Pull Request.
 
 ## Testing
 
@@ -32,7 +32,7 @@ or Docker:
 rpl-attacks$ make build test
 ```
 
-The `build` workflow (`.github/workflows/tests.yml`) does the same with Python 3.10 to 3.13, on every push and pull request to `master`.
+The `build` workflow (`.github/workflows/tests.yml`) does the same with Python 3.10 to 3.13, on every push and pull request to `main`.
 
 ## Building this documentation
 
