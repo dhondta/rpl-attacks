@@ -16,6 +16,7 @@ The folder of an experiment contains:
 `results/wsn-*.gif` | evolution of the DODAG during the simulation ; the `_start` and `_end` pictures are the first and last ones
 `results/powertracking.png`, `powertracker.csv` | percentage of time (PNG) and seconds (CSV) that the radio of each mote spent transmitting (`TX`), receiving (`RX`) and disturbed by interferences (`INT`)
 `results/application.png`, `application.csv` | delivery ratio and latency of the [application messages](campaigns.md#custom-motes), if the motes log these
+`results/energest.png`, `energest.csv` | [CPU and low-power time](#cpu-time) of the motes, with the `energest` option
 `results/pcap.csv` | main fields of the packets (requires TShark)
 `data/output.pcap` | packet capture, for Wireshark
 `data/serial.log` | output of the motes, with the time in microseconds
@@ -32,6 +33,33 @@ For instance, this lists the ranks that each mote advertised, which reveals a de
 $ tshark -r with-malicious/data/output.pcap -Y "icmpv6.type == 155 && icmpv6.code == 1" \
     -T fields -e wpan.src64 -e icmpv6.rpl.dio.rank | sort | uniq -c
 ```
+
+-----
+
+## CPU Time
+
+The radio is not the only resource that an attack can exhaust: the motes also process more messages. The `energest` option measures the time that the CPU of each mote is active and in low-power mode, thanks to [Energest](https://docs.contiki-ng.org/en/develop/doc/programming/Energest.html):
+
+```shell-session
+user@host:rpl-attacks>> make my-simulation blocks=hello-flood energest=true debug=false
+```
+
+In a campaign, set `"energest": true` in the **simulation** section.
+
+!!! warning "Disable the debug messages"
+
+    Printing the debug messages of RPL takes a lot of CPU time. Set `debug` to `false`, otherwise the results mostly show how much is printed. For instance, the CPU of a root under a flooding attack was active 8.6% of the time with these messages, and 2.6% without.
+
+The report then shows the share of time per mote. The values are in `results/energest.csv`, with one row per mote every 10 seconds. The times are cumulative, in seconds:
+
+**Column** | **Content**
+--- | ---
+`time` | time of the measure in the simulation
+`cpu_time` | CPU active
+`lpm_time`, `deep_lpm_time` | CPU in low-power and deep low-power mode (the latter is not used by `z1` and `sky`)
+`tx_time`, `rx_time` | radio transmitting and listening ; as the radio is always on, prefer `powertracker.csv`
+
+Energest gives times, not energy: this depends on the current consumption of the platform.
 
 -----
 

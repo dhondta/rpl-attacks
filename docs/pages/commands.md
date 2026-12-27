@@ -66,6 +66,7 @@ user@host:rpl-attacks>> make my-simulation n=15 duration=300 blocks=hello-flood,
 `mtype_root` | type of the root: `dummy`, `echo` or [your own](campaigns.md#custom-motes) | `dummy`
 `mtype_sensor` | type of the sensors: `dummy`, `echo` or [your own](campaigns.md#custom-motes) | `dummy`
 `debug` | log the debug messages of RPL (not available with `sky`) | `true`
+`energest` | measure the [CPU and low-power time](report.md#cpu-time) of the motes | `false`
 **Attack** |  | 
 `blocks` | comma-separated list of [building blocks](building-blocks.md) | none
 `n_malicious` | number of malicious motes | `1`

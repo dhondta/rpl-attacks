@@ -84,6 +84,7 @@ user@host:rpl-attacks>> run_all test-campaign
 `target` | platform of the motes: `z1` or `sky` | `z1`
 `duration` | duration in seconds | `600`
 `debug` | log the debug messages of RPL (not available with `sky` because of its limited ROM) | `true`
+`energest` | measure the [CPU and low-power time](report.md#cpu-time) of the motes | `false`
 `root` | type of the root, that is, the name of a C file without its `root-` prefix | `dummy`
 `sensor` | type of the sensors, that is, the name of a C file without its `sensor-` prefix | `dummy`
 `minimum-distance-from-root` | minimum distance of the other motes from the root | `20`

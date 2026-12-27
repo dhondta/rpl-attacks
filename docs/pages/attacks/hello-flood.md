@@ -29,6 +29,12 @@ Without the attack | With the attack
 
 Only the neighbors of the malicious mote receive its messages. The effect is thus local, unless [several motes](../commands.md#options-of-make) flood the network.
 
+The attack also takes CPU time. In another simulation, made with the [`energest`](../report.md#cpu-time) option, the CPU of the legitimate motes is active twice as long (3.6% of the time instead of 1.8%, on average):
+
+Without the attack | With the attack
+:---:|:---:
+![CPU time without the flood](../img/demo-cpu-without.png) | ![CPU time with the flood](../img/demo-cpu-with.png)
+
 ## Detection
 
 Count the DIS messages (code 0) sent by each mote:

@@ -24,6 +24,8 @@ MAKE_OPTIONS = {
     'goal': Option('simulation', 'goal', str, "simulation goal"),
     'notes': Option('simulation', 'notes', str, "simulation notes"),
     'debug': Option('simulation', 'debug', bool, "log the debug messages of RPL", lambda: ['true', 'false']),
+    'energest': Option('simulation', 'energest', bool, "measure the CPU and low-power time of the motes",
+                       lambda: ['true', 'false']),
     'target': Option('simulation', 'target', str, "platform of the motes", lambda: get_available_platforms()),
     'mtype_root': Option('simulation', 'root', str, "root mote type", lambda: list_mote_types('root')),
     'mtype_sensor': Option('simulation', 'sensor', str, "sensor mote type", lambda: list_mote_types('sensor')),
@@ -197,7 +199,7 @@ def make(name, ask=True, **kwargs):
                ('motes/{}.c'.format(params["mtype_root"]), 'motes/root.c'),
                ('motes/{}.c'.format(params["mtype_sensor"]), 'motes/sensor.c'),
                ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'),
-               'motes/Makefile', 'motes/project-conf.h', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
+               'motes/energest-log.c', 'motes/Makefile', 'motes/project-conf.h', 'Makefile', 'simulation.csc', 'script.js', 'report.md')
     params["app_messages"] = logs_application_messages(join(templates, 'motes'))
     # create experiment's files from templates then clean the templates folder
     replacements = render_templates(path, **params)
@@ -246,7 +248,7 @@ def make(name, ask=True, **kwargs):
             remove_folder(join(with_malicious, 'build'))
             copy_files(without_malicious, with_malicious, croot, csensor)
             # finally, remove compilation sources
-            remove_files(with_malicious, 'malicious.c')
+            remove_files(with_malicious, 'malicious.c', 'energest-log.c')
             remove_folder(contiki)
     return "Experiment folder made"
 
@@ -280,7 +282,8 @@ def remake(name, build=False, **kwargs):
     templates = get_path(path, 'templates', create=True)
     get_path(templates, 'motes', create=True)
     copy_files((TEMPLATES_FOLDER, 'experiment'), templates,
-               ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'), 'motes/project-conf.h')
+               ('motes/{}.c'.format(params["mtype_malicious"]), 'motes/malicious.c'),
+               'motes/energest-log.c', 'motes/project-conf.h')
     # recreate malicious C file from template and clean the temporary template
     replacements = render_templates(path, only_malicious=True, **params)
     # then clean the temporary folder with templates
@@ -315,7 +318,7 @@ def remake(name, build=False, **kwargs):
                               .format(malicious, contiki, params["malicious_target"]), capture=True)
             copy_files(join(with_malicious, 'build', params["malicious_target"]), with_malicious, malicious)
             remove_folder(join(with_malicious, 'build'))
-            remove_files(with_malicious, 'malicious.c')
+            remove_files(with_malicious, 'malicious.c', 'energest-log.c')
             copy_files(without_malicious, with_malicious, croot, csensor)
             remove_folder(contiki)
     return "Experiment folder remade"

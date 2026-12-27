@@ -5,7 +5,7 @@ from os.path import exists, expanduser, join
 
 from core.commands import clean, make, run
 from core.conf.constants import EXPERIMENT_FOLDER
-from core.utils.parser import get_application_messages
+from core.utils.parser import get_application_messages, get_energest_measures
 from core.utils.rpla import set_motes_to_simulation
 
 
@@ -23,13 +23,13 @@ class AttackTestCase(unittest.TestCase):
     """ Simulation of an attack on a fixed network """
 
     @classmethod
-    def simulate(cls, name, blocks, duration):
+    def simulate(cls, name, blocks, duration, **kwargs):
         cls.path = expanduser(join(EXPERIMENT_FOLDER, name))
         if exists(cls.path):
             raise unittest.SkipTest("experiment '{}' already exists".format(name))
         cls.addClassCleanup(clean, name, ask=False, silent=True)
         make(name, ask=False, silent=True, n=2, duration=duration, mtype_root='echo', mtype_sensor='echo',
-             blocks=blocks)
+             blocks=blocks, **kwargs)
         for sim, motes in [('without', MOTES[:-1]), ('with', MOTES)]:
             set_motes_to_simulation(join(cls.path, sim + '-malicious', 'simulation.csc'), motes)
         run(name, silent=True)
@@ -45,7 +45,7 @@ class TestCBlackhole(AttackTestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.simulate('test-blackhole', ['decreased-rank', 'drop-messages'], 120)
+        cls.simulate('test-blackhole', ['decreased-rank', 'drop-messages'], 120, energest=True)
 
     def test1_messages_arrive_without_the_attack(self):
         """ > Does the root receive the messages without the attack ? """
@@ -56,6 +56,22 @@ class TestCBlackhole(AttackTestCase):
         """ > Are the messages dropped if they go through the malicious mote, and only these ? """
         self.assertGreater(self.delivery_ratio('with', RELAY), .5)
         self.assertLess(self.delivery_ratio('with', VICTIM), .5)
+
+    def test3_cpu_time_is_measured(self):
+        """ > Is the CPU and low-power time of all the motes measured with the 'energest' option ? """
+        for sim, motes in [('without', MOTES[:-1]), ('with', MOTES)]:
+            path = join(self.path, sim + '-malicious')
+            measures = {m['mote_id']: m for m in get_energest_measures(path)}  # keep the last ones
+            self.assertEqual(sorted(measures), [m['id'] for m in motes])
+            for m in measures.values():
+                self.assertGreater(m['cpu_time'], 0)
+                self.assertGreater(m['lpm_time'], m['cpu_time'])
+                # a mote starts up to 1 second after the beginning of the simulation
+                self.assertAlmostEqual(m['cpu_time'] + m['lpm_time'], m['time'], delta=3)
+            for filename in ('energest.csv', 'energest.png'):
+                self.assertTrue(exists(join(path, 'results', filename)))
+        with open(join(self.path, 'report.md')) as f:
+            self.assertIn('energest.png', f.read())
 
 
 class TestDSelectiveForwarding(AttackTestCase):
@@ -76,3 +92,10 @@ class TestDSelectiveForwarding(AttackTestCase):
         self.assertGreater(self.delivery_ratio('with', RELAY), .9)
         self.assertGreater(self.delivery_ratio('with', VICTIM), .1)
         self.assertLess(self.delivery_ratio('with', VICTIM), .9)
+
+    def test3_cpu_time_is_not_measured(self):
+        """ > Is nothing measured without the 'energest' option ? """
+        self.assertEqual(get_energest_measures(join(self.path, 'with-malicious')), [])
+        self.assertFalse(exists(join(self.path, 'with-malicious', 'results', 'energest.png')))
+        with open(join(self.path, 'report.md')) as f:
+            self.assertNotIn('energest.png', f.read())

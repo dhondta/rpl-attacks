@@ -116,4 +116,25 @@ The following pictures show the messages sent by the sensors that the root recei
 <p class="textbox">
 Insert your comments here.
 </p>
+{% endif %}{% if energest %}
+{% set fig = 9 if app_messages else 7 %}#### CPU Analysis
+
+The following pictures show the share of time that the CPU of each mote was active and in low-power mode, measured by Energest:
+
+<div class="left">
+  <figure>
+    <img src="without-malicious/results/energest.png" alt="ERROR">
+    <figcaption>Fig {{ fig }} - CPU and low-power time for the simulation without the malicious mote{{ s }}.</figcaption>
+  </figure> 
+</div>
+<div class="right">
+  <figure>
+    <img src="with-malicious/results/energest.png" alt="ERROR">
+    <figcaption>Fig {{ fig + 1 }} - CPU and low-power time for the simulation with the malicious mote{{ s }}.</figcaption>
+  </figure> 
+</div>
+
+<p class="textbox">
+Insert your comments here.
+</p>
 {% endif %}
