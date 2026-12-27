@@ -19,6 +19,7 @@ from core.utils.rpla import get_available_platforms, get_motes_from_simulation
 
 __all__ = [
     'get_application_messages',
+    'get_energest_measures',
     'parsing_chain',
 ]
 
@@ -42,6 +43,10 @@ def parsing_chain(path, logger=None):
         messages = get_application_messages(path)
         __convert_application_messages_to_csv(path, messages, logger)
         __draw_application_barcharts(path, messages, logger)
+    if read_config(join(path, pardir)).get('energest'):
+        measures = get_energest_measures(path)
+        __convert_energest_measures_to_csv(path, measures, logger)
+        __draw_energest_barcharts(path, measures, logger)
 
 
 # *********************************** SIMULATION PARSING FUNCTIONS *************************************
@@ -368,3 +373,75 @@ def __draw_application_barcharts(path, messages, logger=None):
     axes.set_xticks(ind, labels)
     pyplot.tight_layout()
     pyplot.savefig(join(path, 'results', 'application.png'))
+
+
+ENERGEST_REGEX = r'^(?P<time>\d+)\s+ID\:(?P<mote_id>\d+)\s+#E (?P<ticks>\d+ \d+ \d+ \d+ \d+)/(?P<second>\d+)$'
+ENERGEST_ITEMS = ['cpu', 'lpm', 'deep_lpm', 'tx', 'rx']
+
+
+def get_energest_measures(path):
+    """
+    This function collects the time spent by the motes in each state (from ./data/serial.log), as periodically printed
+     by energest-log.c.
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :return: list of dictionaries with the mote, the time of the measure and the cumulative time per state (in seconds)
+    """
+    measures = []
+    with open(join(path, 'data', 'serial.log'), errors='replace') as f:
+        for line in f:
+            m = match(ENERGEST_REGEX, line.rstrip('\r\n'))
+            if m is not None:
+                measure = {'mote_id': int(m.group('mote_id')), 'time': int(m.group('time')) / 10 ** 6}
+                for item, ticks in zip(ENERGEST_ITEMS, m.group('ticks').split()):
+                    measure[item + '_time'] = round(int(ticks) / int(m.group('second')), 6)
+                measures.append(measure)
+    return measures
+
+
+def __convert_energest_measures_to_csv(path, measures, logger=None):
+    """
+    This function creates a CSV file (to ./results) with the measures of Energest.
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :param measures: measures of Energest
+    :param logger: logging.Logger instance
+    """
+    if logger:
+        logger.debug(" > Converting the measures of Energest to CSV...")
+    with open(join(path, 'results', 'energest.csv'), 'w') as f:
+        writer = DictWriter(f, delimiter=',', fieldnames=['mote_id', 'time'] + [i + '_time' for i in ENERGEST_ITEMS])
+        writer.writeheader()
+        writer.writerows(measures)
+
+
+def __draw_energest_barcharts(path, measures, logger=None):
+    """
+    This function plots the share of time that the CPU of each mote was active and in low-power mode (to ./results).
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :param measures: measures of Energest
+    :param logger: logging.Logger instance
+    """
+    if logger:
+        logger.debug(" > Drawing CPU and low-power time bar charts to PNG...")
+    if len(measures) == 0 and logger:
+        logger.warning("No measure of Energest ; the simulation should last more than 10 seconds")
+    pyplot.clf()
+    # measures are cumulative, hence only keep the last one of each mote
+    last = {m['mote_id']: m for m in measures}
+    motes = sorted(last)
+    active = [last[i]['cpu_time'] for i in motes]
+    low_power = [last[i]['lpm_time'] + last[i]['deep_lpm_time'] for i in motes]
+    ind = numpy.arange(len(motes))
+    # the CPU is mostly in low-power mode, hence both would not be readable with the same scale
+    for i, (label, times, color) in enumerate([("CPU time (%)", active, 'b'), ("Low-power time (%)", low_power, 'g')]):
+        axes = pyplot.subplot(2, 1, i + 1)
+        axes.bar(ind, [100 * t / (a + l) for t, a, l in zip(times, active, low_power)], color=color)
+        axes.set_ylabel(label)
+        axes.set_xticks(ind, motes)
+        if i == 0:
+            axes.set_title("CPU activity per mote")
+    axes.set_xlabel("Mote")
+    pyplot.tight_layout()
+    pyplot.savefig(join(path, 'results', 'energest.png'))

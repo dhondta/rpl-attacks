@@ -333,7 +333,11 @@ def render_templates(path, only_malicious=False, **params):
         "constants": "\n".join(["#undef {0}\n#define {0} {1}".format(*c) for c in constants.items()]),
         "rpl_log_level": ["LOG_LEVEL_NONE", "LOG_LEVEL_INFO"][params["debug"]],
         "max_routes": params["n"] + params.get("n_malicious", 1) + 1,
+        "energest": params.get("energest", False),
     })
+    templates["motes/Makefile"]["energest"] = params.get("energest", False)
+    if params.get("energest"):
+        write_template(join(path, "with-malicious"), env, "motes/energest-log.c")
     if only_malicious:
         for name in ["motes/project-conf.h", "motes/malicious.c"]:
             write_template(join(path, "with-malicious"), env, name, **templates[name])
@@ -432,6 +436,8 @@ def validated_parameters(dictionary):
     # simulation parameters
     params["debug"] = get_parameter(dictionary, "simulation", "debug",
                                     lambda x: isinstance(x, bool), "is not a boolean")
+    params["energest"] = get_parameter(dictionary, "simulation", "energest",
+                                       lambda x: isinstance(x, bool), "is not a boolean")
     params["title"] = get_parameter(dictionary, "simulation", "title",
                                     lambda x: isinstance(x, string_types), "is not a string")
     params["goal"] = get_parameter(dictionary, "simulation", "goal",

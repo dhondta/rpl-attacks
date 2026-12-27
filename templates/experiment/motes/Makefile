@@ -13,4 +13,7 @@ ifeq ($(MALICIOUS),1)
 CFLAGS += -DMALICIOUS=1
 endif
 
-include $(CONTIKI)/Makefile.include
+{% if energest %}# CPU and low-power time ("energest" parameter of the simulation)
+PROJECT_SOURCEFILES += energest-log.c
+
+{% endif %}include $(CONTIKI)/Makefile.include

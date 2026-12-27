@@ -18,7 +18,11 @@
 /* Room for one downward route per mote at the root (the default of the MSP430 platforms is 8) */
 #define NETSTACK_MAX_ROUTE_ENTRIES {{ max_routes }}
 
-#ifdef MALICIOUS
+{% if energest %}/* CPU and low-power time, printed by energest-log.c ("energest" parameter of the simulation) */
+#define ENERGEST_CONF_ON 1
+#define BUILD_WITH_SIMPLE_ENERGEST 1
+
+{% endif %}#ifdef MALICIOUS
 /* Constants set by the building blocks ; these also apply to the RPL library of the malicious mote */
 {{ constants }}
 #endif /* MALICIOUS */

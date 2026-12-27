@@ -103,6 +103,7 @@ DEFAULTS = {
     "sensor": "dummy",
     "type": "sensor",
     "debug": True,
+    "energest": False,
     "wsn-generation-algorithm": "quadrants",
 }
 

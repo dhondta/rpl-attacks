@@ -39,7 +39,7 @@ Then open `~/Experiments/my-simulation/report.pdf`. That's it!
 
 - :jigsaw: **Attacks as building blocks**: set constants of RPL or replace lines of its source code from a JSON file, or bring your own RPL library
 - :imp: **One or several malicious motes** in networks generated with a random or common topology
-- :bar_chart: **Automatic results**: DODAG and its evolution, radio activity, delivery ratio, latency, packet capture and PDF report
+- :bar_chart: **Automatic results**: DODAG and its evolution, radio activity, CPU time, delivery ratio, latency, packet capture and PDF report
 - :rocket: **Campaigns** of simulations, run in parallel in background
 - :satellite: **Your own applications** as motes, and the malicious one can be uploaded to a real device
 - :whale: **Everything in a Docker image**: Contiki-NG, Cooja and the compiler
