@@ -134,19 +134,7 @@ The DODAG alone does not reveal the attack: the malicious mote still looks like 
 
 ## Going Further
 
-- **Drop only some messages** (selective forwarding), which is harder to notice. Several lines of a file can be replaced at once:
-
-    ```json
-    "selective-forwarding": {
-      "rpl-ext-header.c": [
-        ["#include \"net/packetbuf.h\"", "#include \"net/packetbuf.h\"\n#include \"lib/random.h\""],
-        ["/* Update HBH option at forwarders. */", "if(random_rand() % 2 == 0) { return 0; }"]
-      ]
-    }
-    ```
-
-    It still needs `decreased-rank` for attracting the traffic, like the blackhole.
-
+- **Drop only some messages** (selective forwarding), which is harder to notice. The [`selective-forwarding`](attacks/selective-forwarding.md) building block does this by replacing several lines of the same file.
 - **Use several malicious motes** with `"number-malicious-motes": 3`.
 - **Upload the malicious mote** to a real device with the [`build`](commands.md#build) command.
 - **Share your attack** with a [Pull Request](contributing.md).

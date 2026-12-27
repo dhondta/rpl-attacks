@@ -1,0 +1,49 @@
+/*
+
+ Comparison of attacks on the traffic, from the least to the most visible. The motes that choose a malicious one as
+  their parent see their messages forwarded, partly dropped, then all dropped. With three malicious motes, there are more
+  chances that some motes do so.
+
+ */
+
+{
+  "BASE": {
+    "simulation": {
+      "number-motes": 12,
+      "target": "z1",
+      "duration": 300,
+      "root": "echo",
+      "sensor": "echo"
+    }
+  },
+  "decreased-rank": {
+    "simulation": {
+      "title": "Decreased Rank Attack",
+      "goal": "Show that the malicious motes attract traffic, which they still forward."
+    },
+    "malicious": {
+      "number-malicious-motes": 3,
+      "building-blocks": ["decreased-rank"]
+    }
+  },
+  "selective-forwarding": {
+    "simulation": {
+      "title": "Selective Forwarding Attack",
+      "goal": "Show that the malicious motes drop about half of the traffic that they attract."
+    },
+    "malicious": {
+      "number-malicious-motes": 3,
+      "building-blocks": ["decreased-rank", "selective-forwarding"]
+    }
+  },
+  "blackhole": {
+    "simulation": {
+      "title": "Blackhole Attack",
+      "goal": "Show that the malicious motes drop all the traffic that they attract."
+    },
+    "malicious": {
+      "number-malicious-motes": 3,
+      "building-blocks": ["decreased-rank", "drop-messages"]
+    }
+  }
+}

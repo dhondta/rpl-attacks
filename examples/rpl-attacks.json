@@ -5,6 +5,7 @@ Available Building Blocks :
  - increased-version
  - decreased-rank
  - drop-messages
+ - selective-forwarding
 
 Available Root mote types :
  - dummy [default]
