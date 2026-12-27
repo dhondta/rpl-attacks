@@ -12,6 +12,7 @@ from core.common.wsngenerator import *
 from core.common.wsngenerator import place_malicious  # not in __all__, which lists the generation algorithms
 from core.conf.constants import *
 from core.conf.logconfig import logger
+from core.utils.tasks import FrameworkError
 
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     'set_motes_to_simulation',
     'get_available_platforms',
     'get_building_blocks',
+    'get_constants_and_replacements',
     'get_contiki_includes',
     'get_experiments',
     'get_path',
@@ -58,28 +60,35 @@ def get_building_blocks():
 
 def get_constants_and_replacements(blocks):
     """
-    This function retrieves the constants and replacements corresponding to the building blocks provided in input.
+    This function retrieves the constants and replacements corresponding to the building blocks provided in input. An
+     error is raised if two building blocks set the same constant or replace the same line in different ways.
 
     :param blocks: input building blocks
-    :return: corresponding constants and replacements to be made in RPL Classic files
+    :return: corresponding constants and replacements to be made in RPL Classic files, the latter formatted as follows:
+              {"RPL_filename": [["source_line", "destination_line"], ...]}
     """
     available_blocks = get_building_blocks()
-    constants, replacements = {}, {}
-    for block in blocks:
+    constants, replacements, origins = {}, {}, {}
+
+    def is_new(block, item, value, description):
+        """ Check if an item was not handled yet, either by another building block or because of a duplicate. """
+        other, other_value = origins.setdefault(item, (block, value))
+        if other_value != value:
+            raise FrameworkError("Building blocks '{}' and '{}' cannot be combined: both {}"
+                                 .format(other, block, description))
+        return other == block
+
+    for block in dict.fromkeys(blocks):
         for key, value in available_blocks[block].items():
             # e.g. {"RPL_CONF_MIN_HOPRANKINC": 128} will be collected in constants
             if key.upper() == key and not (key.endswith('.c') or key.endswith('.h')):
-                if key in constants.keys():
-                    logger.warning(" > Building-block '{}': '{}' is already set to {}".format(block, key, value))
-                else:
+                if is_new(block, key, value, "set {}".format(key)):
                     constants[key] = value
             # else, it is a replacement in a file, e.g. {"rpl-icmp6.c": ["dag->version", "dag->version++"]}
             else:
-                if key in replacements.keys() and value[0] in [srcl for srcl, dstl in replacements.values()]:
-                    logger.warning(" > Building-block '{}': line '{}' is already replaced in {}"
-                                   .format(block, value[0], key))
-                else:
-                    replacements[key] = value
+                for line, new_line in ([value] if isinstance(value[0], string_types) else value):
+                    if is_new(block, (key, line), new_line, "replace '{}' in {}".format(line, key)):
+                        replacements.setdefault(key, []).append([line, new_line])
     return constants, replacements
 
 
@@ -257,7 +266,7 @@ def list_wsn_gen_algorithms():
 def apply_replacements(contiki_rpl, replacements):
     """
     This function replaces lines in specified RPL Classic files. Each replacement is formatted as follows:
-        {"RPL_filename": ["source_line", "destination_line"]}
+        {"RPL_filename": [["source_line", "destination_line"], ...]}
 
     :param contiki_rpl: path to RPL Classic custom library
     :param replacements: dictionary of replacement entries

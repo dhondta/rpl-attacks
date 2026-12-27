@@ -21,7 +21,7 @@ With the `echo` motes, the report also shows the impact on the messages of an ap
 
 ## Combining Attacks
 
-Attacks can be combined, e.g. `blocks=hello-flood,decreased-rank`, provided that they do not alter the same file of RPL. In particular, `increased-version` and `decreased-rank` cannot be combined (see [*Building Blocks*](../building-blocks.md#altering-code)).
+Attacks can be combined, e.g. `blocks=increased-version,decreased-rank`, provided that they do not replace the same line of RPL. In particular, `drop-messages` and `selective-forwarding` cannot be combined (see [*Building Blocks*](../building-blocks.md#altering-code)).
 
 Several motes can perform the attack at the same time with `n_malicious` (see [*Commands*](../commands.md#options-of-make)).
 
