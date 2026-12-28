@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 356" font-family="Lato, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+  <title>Version number attack</title>
+  <defs>
+    <marker id="black" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14233b"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  </defs>
+  <style>
+    .title { font-size: 16px; font-weight: 600; fill: #14233b }
+    .parent { fill: none; stroke: #7a8494; stroke-width: 1.8; stroke-dasharray: 5 4 }
+    .lost { fill: none; stroke: #c9ced6; stroke-width: 1.8; stroke-dasharray: 2 5 }
+    .msg { fill: none; stroke: #14233b; stroke-width: 2; marker-end: url(#black) }
+    .bad { fill: none; stroke: #c62828; stroke-width: 2.4; marker-end: url(#red) }
+    .label { font-size: 14.5px; fill: #14233b; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .badlabel { font-size: 14.5px; fill: #c62828; font-weight: 600; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .root { fill: #a9d18e; stroke: #4b7a1e; stroke-width: 1.8 }
+    .mote { fill: #ffe08a; stroke: #b8860b; stroke-width: 1.8 }
+    .attacker { fill: #f28b82; stroke: #a01818; stroke-width: 1.8 }
+    .fake { fill: #fdeceb; stroke: #c62828; stroke-width: 1.8; stroke-dasharray: 4 3 }
+    .id { font-size: 18px; font-weight: 700; fill: #14233b }
+    .target { fill: #efe5fb; stroke: #7037b8; stroke-width: 1.6 }
+    .targettext { font-size: 13.5px; font-weight: 600; fill: #532391 }
+    .cross { stroke: #c62828; stroke-width: 4; stroke-linecap: round }
+    .grey { font-size: 14px; fill: #5b6472 }
+  </style>
+  <rect width="920" height="356" rx="8" fill="#ffffff"/>
+  <!-- Step 1 -->
+  <g>
+    <text x="215" y="28" class="title">1. A advertises a higher version</text>
+    <path class="bad" d="M215 128L215 90"/>
+    <path class="bad" d="M194 157L104 187"/>
+    <path class="bad" d="M215 172L215 215"/>
+    <path class="bad" d="M236 157L326 187"/>
+    <circle class="root" cx="215" cy="65" r="19"/><text x="215" y="71" class="id">R</text>
+    <circle class="attacker" cx="215" cy="150" r="19"/><text x="215" y="156" class="id">A</text>
+    <circle class="mote" cx="80" cy="195" r="19"/><text x="80" y="201" class="id">1</text>
+    <circle class="mote" cx="215" cy="240" r="19"/><text x="215" y="246" class="id">2</text>
+    <circle class="mote" cx="350" cy="195" r="19"/><text x="350" y="201" class="id">3</text>
+    <text x="283" y="114" text-anchor="middle" class="badlabel">DIO, version + 1</text>
+  </g>
+  <path d="M446 150h16v-8l14 14l-14 14v-8h-16z" fill="#c9ced6"/>
+  <!-- Step 2 -->
+  <g>
+    <text x="705" y="28" class="title">2. The whole DODAG is rebuilt</text>
+    <path class="lost" d="M591 188L681 158"/>
+    <path class="lost" d="M705 218L705 175"/>
+    <path class="lost" d="M819 188L729 158"/>
+    <path class="lost" d="M705 128L705 90"/>
+    <circle class="root" cx="705" cy="65" r="19"/><text x="705" y="71" class="id">R</text>
+    <circle class="attacker" cx="705" cy="150" r="19"/><text x="705" y="156" class="id">A</text>
+    <circle class="mote" cx="570" cy="195" r="19"/><text x="570" y="201" class="id">1</text>
+    <circle class="mote" cx="705" cy="240" r="19"/><text x="705" y="246" class="id">2</text>
+    <circle class="mote" cx="840" cy="195" r="19"/><text x="840" y="201" class="id">3</text>
+    <rect class="target" x="747" y="53" width="157" height="24" rx="12"/><text x="825" y="70" class="targettext">Trickle timer reset</text>
+    <rect class="target" x="514" y="146" width="113" height="24" rx="12"/><text x="570" y="163" class="targettext">global repair</text>
+    <rect class="target" x="784" y="146" width="113" height="24" rx="12"/><text x="840" y="163" class="targettext">global repair</text>
+    <rect class="target" x="754" y="240" width="113" height="24" rx="12"/><text x="810" y="257" class="targettext">global repair</text>
+  </g>
+  <!-- Targeted entities of RPL -->
+  <path d="M20 280H900" stroke="#e1e4e9"/>
+  <text x="20" y="306" class="grey" text-anchor="start">Targeted in RPL:</text>
+  <rect class="target" x="134" y="289" width="164" height="24" rx="12"/><text x="216" y="306" class="targettext">DODAG version number</text>
+  <rect class="target" x="306" y="289" width="113" height="24" rx="12"/><text x="362" y="306" class="targettext">global repair</text>
+  <rect class="target" x="427" y="289" width="113" height="24" rx="12"/><text x="483" y="306" class="targettext">Trickle timer</text>
+  <!-- Legend -->
+  <circle class="root" cx="30" cy="336" r="8"/><text x="44" y="341" class="grey" text-anchor="start">root</text>
+  <circle class="attacker" cx="98" cy="336" r="8"/><text x="112" y="341" class="grey" text-anchor="start">attacker (malicious mote)</text>
+  <circle class="mote" cx="294" cy="336" r="8"/><text x="308" y="341" class="grey" text-anchor="start">legitimate mote</text>
+  <path class="parent" d="M426 336h30"/><text x="464" y="341" class="grey" text-anchor="start">child to parent</text>
+  <path class="msg" d="M574 336h28"/><text x="612" y="341" class="grey" text-anchor="start">legitimate message</text>
+  <path class="bad" d="M752 336h28"/><text x="790" y="341" class="grey" text-anchor="start">caused by A</text>
+</svg>

@@ -2,6 +2,12 @@ The malicious mote keeps sending DAO messages, that all the motes up to the root
 
 ## How It Works
 
+**Category**: Resources | Direct attack
+
+**Targeted in RPL**: the **DAO** messages, that all the ancestors process and **forward up to the root**
+
+![Schematic of the attack: DAO flood](../img/attack-dao-flood.svg)
+
 A mote sends a DAO message to its parent for advertising the route to itself. In the storing mode of RPL, the parent adds the route to its table, then sends a DAO to its own parent, and so on up to the root.
 
 The malicious mote sends 5 of them per second. Unlike the [hello flood](hello-flood.md), which only affects the neighbors, this one affects the **whole path** to the root. The further the malicious mote, the more motes are affected.

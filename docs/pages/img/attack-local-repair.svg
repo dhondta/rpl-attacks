@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 356" font-family="Lato, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+  <title>Local repair attack</title>
+  <defs>
+    <marker id="black" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14233b"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  </defs>
+  <style>
+    .title { font-size: 16px; font-weight: 600; fill: #14233b }
+    .parent { fill: none; stroke: #7a8494; stroke-width: 1.8; stroke-dasharray: 5 4 }
+    .lost { fill: none; stroke: #c9ced6; stroke-width: 1.8; stroke-dasharray: 2 5 }
+    .msg { fill: none; stroke: #14233b; stroke-width: 2; marker-end: url(#black) }
+    .bad { fill: none; stroke: #c62828; stroke-width: 2.4; marker-end: url(#red) }
+    .label { font-size: 14.5px; fill: #14233b; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .badlabel { font-size: 14.5px; fill: #c62828; font-weight: 600; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .root { fill: #a9d18e; stroke: #4b7a1e; stroke-width: 1.8 }
+    .mote { fill: #ffe08a; stroke: #b8860b; stroke-width: 1.8 }
+    .attacker { fill: #f28b82; stroke: #a01818; stroke-width: 1.8 }
+    .fake { fill: #fdeceb; stroke: #c62828; stroke-width: 1.8; stroke-dasharray: 4 3 }
+    .id { font-size: 18px; font-weight: 700; fill: #14233b }
+    .target { fill: #efe5fb; stroke: #7037b8; stroke-width: 1.6 }
+    .targettext { font-size: 13.5px; font-weight: 600; fill: #532391 }
+    .cross { stroke: #c62828; stroke-width: 4; stroke-linecap: round }
+    .grey { font-size: 14px; fill: #5b6472 }
+  </style>
+  <rect width="920" height="356" rx="8" fill="#ffffff"/>
+  <!-- Step 1 -->
+  <g>
+    <text x="215" y="28" class="title">1. A repairs its routes every 10 seconds</text>
+    <path class="bad" d="M194 123L94 88"/>
+    <path class="bad" d="M236 124L316 102"/>
+    <path class="bad" d="M229 147L284 216"/>
+    <circle class="root" cx="70" cy="80" r="19"/><text x="70" y="86" class="id">R</text>
+    <circle class="attacker" cx="215" cy="130" r="19"/><text x="215" y="136" class="id">A</text>
+    <circle class="mote" cx="340" cy="95" r="19"/><text x="340" y="101" class="id">2</text>
+    <circle class="mote" cx="300" cy="235" r="19"/><text x="300" y="241" class="id">3</text>
+    <text x="156" y="90" text-anchor="middle" class="badlabel">No-Path DAO</text>
+    <text x="330" y="172" text-anchor="middle" class="badlabel">DIO, DTSN + 1</text>
+    <rect class="target" x="77" y="163" width="106" height="24" rx="12"/><text x="130" y="180" class="targettext">local repair</text>
+  </g>
+  <path d="M446 150h16v-8l14 14l-14 14v-8h-16z" fill="#c9ced6"/>
+  <!-- Step 2 -->
+  <g>
+    <text x="705" y="28" class="title">2. Routes are updated and loops appear</text>
+    <path class="bad" d="M684 123L584 88"/>
+    <path class="bad" d="M776 218L721 149"/>
+    <path class="bad" d="M807 93L727 116"/>
+    <path class="bad" d="M728 132L808 109"/>
+    <circle class="root" cx="560" cy="80" r="19"/><text x="560" y="86" class="id">R</text>
+    <circle class="attacker" cx="705" cy="130" r="19"/><text x="705" y="136" class="id">A</text>
+    <circle class="mote" cx="830" cy="95" r="19"/><text x="830" y="101" class="id">2</text>
+    <circle class="mote" cx="790" cy="235" r="19"/><text x="790" y="241" class="id">3</text>
+    <text x="634" y="110" text-anchor="middle" class="badlabel">DAO</text>
+    <text x="748" y="189" text-anchor="middle" class="badlabel">DAO</text>
+    <text x="820" y="62" text-anchor="middle" class="badlabel">loop</text>
+    <rect class="target" x="526" y="163" width="164" height="24" rx="12"/><text x="608" y="180" class="targettext">parent = its child 2</text>
+  </g>
+  <!-- Targeted entities of RPL -->
+  <path d="M20 280H900" stroke="#e1e4e9"/>
+  <text x="20" y="306" class="grey" text-anchor="start">Targeted in RPL:</text>
+  <rect class="target" x="134" y="289" width="106" height="24" rx="12"/><text x="187" y="306" class="targettext">local repair</text>
+  <rect class="target" x="248" y="289" width="135" height="24" rx="12"/><text x="315" y="306" class="targettext">preferred parent</text>
+  <rect class="target" x="390" y="289" width="47" height="24" rx="12"/><text x="414" y="306" class="targettext">DTSN</text>
+  <rect class="target" x="446" y="289" width="106" height="24" rx="12"/><text x="498" y="306" class="targettext">DAO messages</text>
+  <!-- Legend -->
+  <circle class="root" cx="30" cy="336" r="8"/><text x="44" y="341" class="grey" text-anchor="start">root</text>
+  <circle class="attacker" cx="98" cy="336" r="8"/><text x="112" y="341" class="grey" text-anchor="start">attacker (malicious mote)</text>
+  <circle class="mote" cx="294" cy="336" r="8"/><text x="308" y="341" class="grey" text-anchor="start">legitimate mote</text>
+  <path class="parent" d="M426 336h30"/><text x="464" y="341" class="grey" text-anchor="start">child to parent</text>
+  <path class="msg" d="M574 336h28"/><text x="612" y="341" class="grey" text-anchor="start">legitimate message</text>
+  <path class="bad" d="M752 336h28"/><text x="790" y="341" class="grey" text-anchor="start">caused by A</text>
+</svg>

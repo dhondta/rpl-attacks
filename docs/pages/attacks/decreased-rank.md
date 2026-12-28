@@ -4,6 +4,12 @@ The malicious mote advertises the same rank as the root, for attracting the traf
 
 ## How It Works
 
+**Category**: Traffic | Misappropriation
+
+**Targeted in RPL**: the **rank** in the **DIO** messages, which determines the **preferred parent** of the other motes
+
+![Schematic of the attack: decreased rank](../img/attack-decreased-rank.svg)
+
 The rank of a mote increases with its distance from the root. Each mote advertises its rank in its DIO messages and chooses a parent according to the ranks that it receives and the quality of the links.
 
 The malicious mote advertises the rank of the root, while it keeps its own rank internally. Hence, it still has a parent to forward the traffic to, and the motes that are out of the range of the root prefer it to legitimate ones.

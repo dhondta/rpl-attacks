@@ -2,6 +2,12 @@ The malicious mote advertises routes to motes that do not exist, which fills the
 
 ## How It Works
 
+**Category**: Resources | Direct attack
+
+**Targeted in RPL**: the **routing tables** of the ancestors, filled by **DAO** messages
+
+![Schematic of the attack: fake routes](../img/attack-fake-routes.svg)
+
 In the storing mode of RPL, each mote keeps the routes to the motes below it. It learns these from the DAO messages that go up to the root.
 
 The malicious mote sends a DAO per second for a random address. Its ancestors, up to the root, add these routes until their table is full. There is then no room for the legitimate routes that come later, so the root cannot reach these motes.

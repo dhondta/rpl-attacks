@@ -2,6 +2,12 @@ The malicious mote keeps asking its neighbors for routing information, which exh
 
 ## How It Works
 
+**Category**: Resources | Direct attack
+
+**Targeted in RPL**: the **Trickle timer** of the neighbors, reset by multicast **DIS** messages
+
+![Schematic of the attack: hello flood](../img/attack-hello-flood.svg)
+
 A mote that wants to join a network sends a DIS message (DODAG Information Solicitation). When a mote receives a *multicast* DIS, it resets its Trickle timer, thus sends DIO messages at the highest rate again. This is useful when a new mote arrives, but costly if it never stops.
 
 Normally, a mote stops sending DIS messages once it joined the network. The malicious mote never stops: it tries to send 20 of them every second. In the simulation below, about 8 per second are really transmitted.

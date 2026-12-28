@@ -2,6 +2,12 @@ The malicious mote does not forward the routes of the motes below it, so these m
 
 ## How It Works
 
+**Category**: Topology | Isolation
+
+**Targeted in RPL**: the **DAO** messages, from which the ancestors build their **routing tables**
+
+![Schematic of the attack: DAO dropping](../img/attack-drop-dao.svg)
+
 Each mote advertises its route in DAO messages, sent to its parent. With RPL Classic, each parent stores the route, then forwards the DAO up to the root.
 
 The malicious mote stores the routes but does not forward the DAOs. The motes above it, including the root, thus have no route to the motes below it. Their messages to the root still arrive, as these only need a parent.

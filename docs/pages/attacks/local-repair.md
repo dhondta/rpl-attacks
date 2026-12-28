@@ -2,6 +2,12 @@ The malicious mote keeps repairing its routes for no reason, which disturbs the 
 
 ## How It Works
 
+**Category**: Resources | Indirect attack
+
+**Targeted in RPL**: the **local repair**, which changes the **preferred parent** and increases the **DTSN**
+
+![Schematic of the attack: local repair](../img/attack-local-repair.svg)
+
 When a mote detects a problem with its routes, it can start a *local repair*: it forgets its parents, chooses a new one and asks its children to send their DAO messages again.
 
 The malicious mote does this every 10 seconds. Each time:
