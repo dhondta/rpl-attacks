@@ -2,6 +2,12 @@
 
 The framework comes with thirteen attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
 
+[![Taxonomy of the attacks against RPL, with the thirteen attacks covered by the framework](../img/taxonomy.svg)](../img/taxonomy.svg)
+
+*Extended from [A Taxonomy of Attacks in RPL-based Internet of Things](https://inria.hal.science/hal-01207859v1) (A. Mayzaud, R. Badonnel and I. Chrisment). `decreased-rank` appears twice, as it also attracts the traffic like a sinkhole.*
+
+The figure classifies the attacks by their goal, while this table shows what they affect in our simulations:
+
 **Attack** | **Building block** | **Target** | **Main effect**
 --- | --- | --- | ---
 [Hello flood](hello-flood.md) | `hello-flood` | resources | the neighbors receive and send much more messages
@@ -43,4 +49,4 @@ These indicators rely on a capture of the whole network, which a real mote does 
 
 A **wormhole** is not possible with building blocks only, as it needs two malicious motes with a private link between them.
 
-See the [academic report](../report.pdf) for a taxonomy of the attacks against RPL.
+The other attacks that are not covered are in grey in the [taxonomy](#attacks) above. The [academic report](../report.pdf) describes its categories.
