@@ -58,5 +58,14 @@ Building blocks consist of either RPL Classic configuration constants or single-
   "dao-induction": {
     "rpl-icmp6.c": ["buffer[pos++] = instance->dtsn_out;", "RPL_LOLLIPOP_INCREMENT(instance->dtsn_out); buffer[pos++] = instance->dtsn_out;"],
     "rpl-timers.c": ["time = 1UL << instance->dio_intcurrent;", "time = 1UL << 12;"]
+  },
+  "drop-dao": {
+    "rpl-icmp6.c": ["LOG_DBG(\"Forwarding DAO to parent \");", "return;"]
+  },
+  "local-repair": {
+    "rpl-timers.c": ["rpl_purge_dags();", "rpl_purge_dags(); { static int n; if(dag != NULL && ++n % 10 == 0) { rpl_local_repair(dag->instance); } }"]
+  },
+  "worst-parent": {
+    "rpl-mrhof.c": ["return p1_cost < p2_cost ? p1 : p2;", "return p1_cost < p2_cost ? p2 : p1;"]
   }
 }

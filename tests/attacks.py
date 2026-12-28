@@ -254,3 +254,52 @@ class TestKDaoInduction(AttackTestCase):
                            2 * self.count_logs('without', VICTIM, "Sending a DAO"))
         self.assertLess(self.count_logs('with', RELAY, "Sending a DAO"),
                         self.count_logs('with', VICTIM, "Sending a DAO"))
+
+
+class TestLDropDao(AttackTestCase):
+    """ 21. DAO dropping attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-drop-dao', ['decreased-rank', 'drop-dao'], 90)
+
+    def test1_replies_are_lost(self):
+        """ > Are the replies to the mote behind the malicious one lost, and only these ? """
+        self.assertGreater(self.replies_ratio('without', VICTIM), .5)
+        self.assertGreater(self.replies_ratio('with', RELAY), .5)
+        self.assertLess(self.replies_ratio('with', VICTIM), .5)
+
+    def test2_messages_are_delivered(self):
+        """ > Does the root still receive the messages of all the motes ? """
+        for mote_id in (RELAY, VICTIM):
+            self.assertGreater(self.delivery_ratio('with', mote_id), .5)
+
+
+class TestMLocalRepair(AttackTestCase):
+    """ 22. Local repair attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-local-repair', ['decreased-rank', 'local-repair'], 120)
+
+    def test1_routes_are_repaired_repeatedly(self):
+        """ > Does the malicious mote keep repairing its routes ? """
+        self.assertGreater(self.count_logs('with', 3, "Starting a local instance repair"), 5)
+
+    def test2_victim_sends_more_daos(self):
+        """ > Does its child have to send its DAOs again each time ? """
+        self.assertGreater(self.count_logs('with', VICTIM, "Sending a DAO"),
+                           3 + self.count_logs('without', VICTIM, "Sending a DAO"))
+
+
+class TestNWorstParent(AttackTestCase):
+    """ 23. Worst parent attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-worst-parent', ['worst-parent'], 90)
+
+    def test1_malicious_mote_leaves_the_root(self):
+        """ > Does the malicious mote leave the root, which is its best parent, for another mote ? """
+        self.assertEqual(self.count_logs('with', RELAY, "used to be fe80::c30c:0:0:0"), 0)
+        self.assertGreater(self.count_logs('with', 3, "used to be fe80::c30c:0:0:0"), 0)

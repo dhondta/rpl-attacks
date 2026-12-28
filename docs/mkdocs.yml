@@ -23,6 +23,9 @@ nav:
     - Inconsistency: attacks/inconsistency.md
     - DAO Flood: attacks/dao-flood.md
     - DAO Induction: attacks/dao-induction.md
+    - DAO Dropping: attacks/drop-dao.md
+    - Local Repair: attacks/local-repair.md
+    - Worst Parent: attacks/worst-parent.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md
