@@ -2,12 +2,13 @@
 # -*- coding: utf-8 -*-
 import unittest
 from csv import DictReader
+from math import cos, pi, sin
 from os.path import exists, expanduser, join
 
 from core.commands import clean, make, run
 from core.conf.constants import EXPERIMENT_FOLDER
 from core.utils.parser import get_application_messages, get_application_replies, get_energest_measures
-from core.utils.rpla import set_motes_to_simulation
+from core.utils.rpla import get_max_neighbors, set_motes_to_simulation
 
 
 RELAY, VICTIM = 1, 2
@@ -24,15 +25,15 @@ class AttackTestCase(unittest.TestCase):
     """ Simulation of an attack on a fixed network """
 
     @classmethod
-    def simulate(cls, name, blocks, duration, **kwargs):
+    def simulate(cls, name, blocks, duration, motes=MOTES, **kwargs):
         cls.path = expanduser(join(EXPERIMENT_FOLDER, name))
         if exists(cls.path):
             raise unittest.SkipTest("experiment '{}' already exists".format(name))
         cls.addClassCleanup(clean, name, ask=False, silent=True)
-        make(name, ask=False, silent=True, n=2, duration=duration, mtype_root='echo', mtype_sensor='echo',
+        make(name, ask=False, silent=True, n=len(motes) - 2, duration=duration, mtype_root='echo', mtype_sensor='echo',
              blocks=blocks, **kwargs)
-        for sim, motes in [('without', MOTES[:-1]), ('with', MOTES)]:
-            set_motes_to_simulation(join(cls.path, sim + '-malicious', 'simulation.csc'), motes)
+        for sim, sim_motes in [('without', motes[:-1]), ('with', motes)]:
+            set_motes_to_simulation(join(cls.path, sim + '-malicious', 'simulation.csc'), sim_motes)
         run(name, silent=True)
 
     def delivery_ratio(self, sim, mote_id):
@@ -118,3 +119,30 @@ class TestDSelectiveForwarding(AttackTestCase):
         self.assertFalse(exists(join(self.path, 'with-malicious', 'results', 'energest.png')))
         with open(join(self.path, 'report.md')) as f:
             self.assertNotIn('energest.png', f.read())
+
+
+class TestFDenseNetwork(AttackTestCase):
+    """ 15. Network with many motes next to the root """
+
+    # 8 sensors around the root ; by default, the neighbor table of the z1 only allows 5 direct children
+    SENSORS = [{'id': i + 1, 'type': 'sensor', 'x': 30 * cos(i * pi / 4), 'y': 30 * sin(i * pi / 4), 'z': 0}
+               for i in range(8)]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-dense-network', ['hello-flood'], 90,
+                     motes=MOTES[:1] + cls.SENSORS + [{'id': 9, 'type': 'malicious', 'x': 0, 'y': 45, 'z': 0}])
+
+    def test1_all_sensors_get_replies(self):
+        """ > Does the root have a route to each sensor without the attack ? """
+        for mote_id, replies in get_application_replies(join(self.path, 'without-malicious')).items():
+            self.assertGreater(len(replies), 0)
+            self.assertGreater(sum(received is not None for _, received in replies) / len(replies), .5, mote_id)
+
+    def test2_size_of_the_neighbor_table(self):
+        """ > Is there room for more neighbors, unless the memory is needed for the routes ? """
+        for energest in (False, True):
+            sizes = [get_max_neighbors(max_routes, energest) for max_routes in range(3, 60)]
+            self.assertEqual(sizes, sorted(sizes, reverse=True))
+            self.assertEqual((sizes[0], sizes[-1]), (16, 8))
+        self.assertEqual(get_max_neighbors(22), 16)  # 20 sensors and 1 malicious mote

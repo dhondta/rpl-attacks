@@ -80,15 +80,13 @@ The motes must exchange messages: use `mtype_root=echo mtype_sensor=echo`, or [m
 
 ### Replies are lost without any attack
 
-With the `z1`, the neighbor table of a mote has 8 entries, of which RPL keeps 3 for its possible parents. If more than 5 motes are direct children of the root, it has no route to the others, nor to the motes behind them. The messages to the root are not affected.
+A mote can only have routes through a limited number of direct children. If more motes are next to the root, it has no route to the others, nor to the motes behind them. The messages to the root are not affected.
 
-For avoiding this, add the following line to `[FRAMEWORK_FOLDER]/templates/experiment/motes/project-conf.h`, then make the experiment again:
+The limit is **13 direct children**. With the `z1`, it decreases from about 20 sensors, down to 5 with 30 sensors, as the memory is needed for the routes. For avoiding this, use fewer motes or spread them over a larger area, so that fewer of them are in the range of the root.
 
-```c
-#define NBR_TABLE_CONF_MAX_NEIGHBORS 16
-```
+### No message is sent with many motes
 
-This takes about 400 more bytes of the 8 KB of RAM of the `z1`.
+With the `z1`, more than about 30 sensors do not fit in the 8 KB of RAM, even if the motes compile. `data/serial.log` then contains `[ERR : Stack     ] Check failed`. Use fewer motes, or the `sky`, which has 10 KB of RAM.
 
 ### `pcap.csv` contains `Tshark is not installed !`
 

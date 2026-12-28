@@ -87,7 +87,7 @@ The root only replies to the messages that it receives. Hence, the ratio of the 
 
 !!! warning "Compare with the simulation without the malicious mote"
 
-    On the `z1`, a mote can only have routes through 5 direct children, so replies can be lost without any attack. See [*Replies are lost without any attack*](troubleshooting.md#replies-are-lost-without-any-attack).
+    A mote can only have routes through a limited number of direct children, so replies can be lost without any attack in dense networks. See [*Replies are lost without any attack*](troubleshooting.md#replies-are-lost-without-any-attack).
 
 **2. Fine-tune the report(s)**
 
