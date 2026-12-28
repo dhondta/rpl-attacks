@@ -15,7 +15,7 @@ The folder of an experiment contains:
 `results/dodag.png` | final DODAG, that is, the parent of each mote (root in green, malicious motes in red)
 `results/wsn-*.gif` | evolution of the DODAG during the simulation ; the `_start` and `_end` pictures are the first and last ones
 `results/powertracking.png`, `powertracker.csv` | percentage of time (PNG) and seconds (CSV) that the radio of each mote spent transmitting (`TX`), receiving (`RX`) and disturbed by interferences (`INT`)
-`results/application.png`, `application.csv` | delivery ratio and latency of the [application messages](campaigns.md#custom-motes), if the motes log these
+`results/application.png`, `application.csv` | delivery ratio and latency of the [application messages](campaigns.md#custom-motes), and delivery ratio of the replies from the root, if the motes log these
 `results/energest.png`, `energest.csv` | [CPU and low-power time](#cpu-time) of the motes, with the `energest` option
 `results/pcap.csv` | main fields of the packets (requires TShark)
 `data/output.pcap` | packet capture, for Wireshark
@@ -81,7 +81,13 @@ rpl-attacks$ python3 main.py run_all test-campaign
 
 Once done, a first PDF report is available in the folder of each experiment.
 
-If the motes exchange application messages, like the `echo` ones, the report also shows the **delivery ratio** and the **latency** of these messages. The values are in `results/application.csv`, in the folder of each simulation (`with-malicious` and `without-malicious`). See [*Custom motes*](campaigns.md#custom-motes) for having these with your own motes.
+If the motes exchange application messages, like the `echo` ones, the report also shows the **delivery ratio** and the **latency** of these messages, as well as the delivery ratio of the **replies** from the root. The values are in `results/application.csv`, in the folder of each simulation (`with-malicious` and `without-malicious`). See [*Custom motes*](campaigns.md#custom-motes) for having these with your own motes.
+
+The root only replies to the messages that it receives. Hence, the ratio of the replies tells how the **downward** routes work, separately from the messages lost on their way to the root.
+
+!!! warning "Compare with the simulation without the malicious mote"
+
+    On the `z1`, a mote can only have routes through 5 direct children, so replies can be lost without any attack. See [*Replies are lost without any attack*](troubleshooting.md#replies-are-lost-without-any-attack).
 
 **2. Fine-tune the report(s)**
 

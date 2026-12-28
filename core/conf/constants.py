@@ -10,6 +10,8 @@ from os.path import abspath, dirname, exists, expanduser, join, pardir
 
 __all__ = [
     'APP_RECEIVED',
+    'APP_REPLY_RECEIVED',
+    'APP_REPLY_SENT',
     'APP_SENT',
     'BANNER',
     'CONTIKI_FILES',
@@ -79,6 +81,8 @@ PLATFORMS = ['sky', 'z1']
 # Messages that the motes log when sending and receiving application data (see the 'echo' motes)
 APP_SENT = "Client sending to "
 APP_RECEIVED = "Server received: "
+APP_REPLY_SENT = "Responding with message: "
+APP_REPLY_RECEIVED = "Response from the server: "
 
 # simulation default parameters
 MIN_DIST_BETWEEN_MOTES = 20.0
