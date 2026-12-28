@@ -22,6 +22,7 @@ nav:
     - Fake Routes: attacks/fake-routes.md
     - Inconsistency: attacks/inconsistency.md
     - DAO Flood: attacks/dao-flood.md
+    - DAO Induction: attacks/dao-induction.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md

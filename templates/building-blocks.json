@@ -54,5 +54,9 @@ Building blocks consist of either RPL Classic configuration constants or single-
   },
   "dao-flood": {
     "rpl-timers.c": ["ctimer_reset(&periodic_timer);", "if(dag != NULL && dag->preferred_parent != NULL) { int i; for(i = 0; i < 5; i++) { dao_output(dag->preferred_parent, RPL_DEFAULT_LIFETIME); } } ctimer_reset(&periodic_timer);"]
+  },
+  "dao-induction": {
+    "rpl-icmp6.c": ["buffer[pos++] = instance->dtsn_out;", "RPL_LOLLIPOP_INCREMENT(instance->dtsn_out); buffer[pos++] = instance->dtsn_out;"],
+    "rpl-timers.c": ["time = 1UL << instance->dio_intcurrent;", "time = 1UL << 12;"]
   }
 }

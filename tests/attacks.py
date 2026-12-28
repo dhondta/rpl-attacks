@@ -239,3 +239,18 @@ class TestJDaoFlood(AttackTestCase):
         for mote_id in (0, 1, 2):
             self.assertGreater(self.count_logs('with', mote_id, "Received a DAO"),
                                50 + self.count_logs('without', mote_id, "Received a DAO"))
+
+
+class TestKDaoInduction(AttackTestCase):
+    """ 20. DAO induction attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-dao-induction', ['decreased-rank', 'dao-induction'], 120)
+
+    def test1_victim_sends_more_daos(self):
+        """ > Does the child of the malicious mote keep sending DAOs, and only this one ? """
+        self.assertGreater(self.count_logs('with', VICTIM, "Sending a DAO"),
+                           2 * self.count_logs('without', VICTIM, "Sending a DAO"))
+        self.assertLess(self.count_logs('with', RELAY, "Sending a DAO"),
+                        self.count_logs('with', VICTIM, "Sending a DAO"))

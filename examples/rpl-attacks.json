@@ -10,6 +10,7 @@ Available Building Blocks :
  - fake-routes
  - inconsistency
  - dao-flood
+ - dao-induction
 
 Available Root mote types :
  - dummy [default]

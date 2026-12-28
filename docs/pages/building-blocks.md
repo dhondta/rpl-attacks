@@ -189,5 +189,6 @@ The page of each attack explains its building block:
 - [Fake routes](attacks/fake-routes.md): code
 - [Inconsistency](attacks/inconsistency.md): code, combined with the decreased rank
 - [DAO flood](attacks/dao-flood.md): code
+- [DAO induction](attacks/dao-induction.md): code in two files, combined with the decreased rank
 
 The [tutorial](tutorial.md) goes through the whole process, with the blackhole as an example.
