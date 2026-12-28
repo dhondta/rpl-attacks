@@ -8,7 +8,7 @@ The rank of a mote increases with its distance from the root. Each mote advertis
 
 The malicious mote advertises the rank of the root, while it keeps its own rank internally. Hence, it still has a parent to forward the traffic to, and the motes that are out of the range of the root prefer it to legitimate ones.
 
-The attack does no damage on its own, but it is the first step of others: eavesdropping, or dropping the messages like the [blackhole](blackhole.md).
+On its own, the attack does not prevent the messages from reaching the root, but it is the first step of others: eavesdropping, or dropping the messages like the [blackhole](blackhole.md).
 
 ## Building Block
 
@@ -31,6 +31,8 @@ In this simulation, mote 4 chooses the malicious mote (in red) as its parent. Th
 Without the attack | With the attack
 :---:|:---:
 ![DODAG without the rank attack](../img/demo-rank-without.png) | ![DODAG with the rank attack](../img/demo-rank-with.png)
+
+In the other direction, a part of the messages from the root can be lost in larger networks: with 14 sensors and several hops, 13 to 17% of the replies did not arrive, against nearly none without the attack.
 
 The effect depends on the positions: motes in the range of the root have no reason to change. If the malicious mote attracts nobody, [move it](../troubleshooting.md#the-attack-has-no-visible-effect) or use several ones.
 
