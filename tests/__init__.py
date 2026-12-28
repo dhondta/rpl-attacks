@@ -8,4 +8,5 @@ from .campaign import Test6Prepare, Test7Drop
 from .console import Test8Arguments, Test9BackgroundTasks
 from .simulation import TestACustomMotes, TestBMaliciousMotes
 from .attacks import TestCBlackhole, TestDSelectiveForwarding, TestFDenseNetwork, TestGDioSuppression, TestHFakeRoutes, \
-                     TestIInconsistency, TestJDaoFlood, TestKDaoInduction
+                     TestIInconsistency, TestJDaoFlood, TestKDaoInduction, TestLDropDao, \
+                     TestMLocalRepair, TestNWorstParent

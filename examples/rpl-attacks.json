@@ -11,6 +11,9 @@ Available Building Blocks :
  - inconsistency
  - dao-flood
  - dao-induction
+ - drop-dao
+ - local-repair
+ - worst-parent
 
 Available Root mote types :
  - dummy [default]

@@ -1,6 +1,6 @@
 # Attacks
 
-The framework comes with ten attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
+The framework comes with thirteen attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
 
 **Attack** | **Building block** | **Target** | **Main effect**
 --- | --- | --- | ---
@@ -14,6 +14,9 @@ The framework comes with ten attacks. Each one relies on [building blocks](../bu
 [Inconsistency](inconsistency.md) | `decreased-rank` and `inconsistency` | traffic | the messages that go through the malicious mote are dropped by the next one
 [DAO flood](dao-flood.md) | `dao-flood` | resources | the whole path to the root receives and sends much more messages
 [DAO induction](dao-induction.md) | `decreased-rank` and `dao-induction` | resources | the children of the malicious mote keep advertising their routes
+[DAO dropping](drop-dao.md) | `drop-dao` | traffic | the motes below the malicious one do not receive the messages from the root anymore
+[Local repair](local-repair.md) | `decreased-rank` and `local-repair` | resources and traffic | the motes keep updating their routes and a part of the messages is lost
+[Worst parent](worst-parent.md) | `worst-parent` | topology and resources | the messages make a detour and the motes change their parent more often
 
 For running one of them:
 
