@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 356" font-family="Lato, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+  <title>DIO suppression attack</title>
+  <defs>
+    <marker id="black" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14233b"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  </defs>
+  <style>
+    .title { font-size: 16px; font-weight: 600; fill: #14233b }
+    .parent { fill: none; stroke: #7a8494; stroke-width: 1.8; stroke-dasharray: 5 4 }
+    .lost { fill: none; stroke: #c9ced6; stroke-width: 1.8; stroke-dasharray: 2 5 }
+    .msg { fill: none; stroke: #14233b; stroke-width: 2; marker-end: url(#black) }
+    .bad { fill: none; stroke: #c62828; stroke-width: 2.4; marker-end: url(#red) }
+    .label { font-size: 14.5px; fill: #14233b; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .badlabel { font-size: 14.5px; fill: #c62828; font-weight: 600; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .root { fill: #a9d18e; stroke: #4b7a1e; stroke-width: 1.8 }
+    .mote { fill: #ffe08a; stroke: #b8860b; stroke-width: 1.8 }
+    .attacker { fill: #f28b82; stroke: #a01818; stroke-width: 1.8 }
+    .fake { fill: #fdeceb; stroke: #c62828; stroke-width: 1.8; stroke-dasharray: 4 3 }
+    .id { font-size: 18px; font-weight: 700; fill: #14233b }
+    .target { fill: #efe5fb; stroke: #7037b8; stroke-width: 1.6 }
+    .targettext { font-size: 13.5px; font-weight: 600; fill: #532391 }
+    .cross { stroke: #c62828; stroke-width: 4; stroke-linecap: round }
+    .grey { font-size: 14px; fill: #5b6472 }
+  </style>
+  <rect width="920" height="356" rx="8" fill="#ffffff"/>
+  <!-- Step 1 -->
+  <g>
+    <text x="215" y="28" class="title">1. A repeats consistent DIO messages</text>
+    <path class="parent" d="M194 132L83 89"/>
+    <path class="bad" d="M109 204L194 153"/>
+    <circle class="root" cx="60" cy="80" r="19"/><text x="60" y="86" class="id">R</text>
+    <circle class="attacker" cx="90" cy="215" r="19"/><text x="90" y="221" class="id">A</text>
+    <circle class="mote" cx="215" cy="140" r="19"/><text x="215" y="146" class="id">1</text>
+    <circle class="mote" cx="365" cy="140" r="19"/><text x="365" y="146" class="id">2</text>
+    <text x="219" y="195" text-anchor="middle" class="badlabel">8 DIO per second</text>
+    <rect class="target" x="166" y="86" width="179" height="24" rx="12"/><text x="255" y="103" class="targettext">redundancy counter ≥ k</text>
+  </g>
+  <path d="M446 150h16v-8l14 14l-14 14v-8h-16z" fill="#c9ced6"/>
+  <!-- Step 2 -->
+  <g>
+    <text x="705" y="28" class="title">2. Mote 1 stops sending its own</text>
+    <path class="parent" d="M684 132L573 89"/>
+    <path class="parent" d="M575 194L555 104"/>
+    <path class="bad" d="M727 140L778 140"/>
+    <circle class="root" cx="550" cy="80" r="19"/><text x="550" y="86" class="id">R</text>
+    <circle class="attacker" cx="580" cy="215" r="19"/><text x="580" y="221" class="id">A</text>
+    <circle class="mote" cx="705" cy="140" r="19"/><text x="705" y="146" class="id">1</text>
+    <circle class="mote" cx="855" cy="140" r="19"/><text x="855" y="146" class="id">2</text>
+    <path class="cross" d="M790 132l16 16m0 -16l-16 16"/>
+    <rect class="target" x="675" y="86" width="120" height="24" rx="12"/><text x="735" y="103" class="targettext">DIO suppressed</text>
+    <text x="855" y="185" text-anchor="middle" class="badlabel">no DIO received:</text>
+    <text x="855" y="204" text-anchor="middle" class="badlabel">cannot join</text>
+  </g>
+  <!-- Targeted entities of RPL -->
+  <path d="M20 280H900" stroke="#e1e4e9"/>
+  <text x="20" y="306" class="grey" text-anchor="start">Targeted in RPL:</text>
+  <rect class="target" x="134" y="289" width="208" height="24" rx="12"/><text x="238" y="306" class="targettext">Trickle redundancy counter</text>
+  <rect class="target" x="350" y="289" width="106" height="24" rx="12"/><text x="403" y="306" class="targettext">DIO messages</text>
+  <rect class="target" x="463" y="289" width="164" height="24" rx="12"/><text x="545" y="306" class="targettext">joining of the DODAG</text>
+  <!-- Legend -->
+  <circle class="root" cx="30" cy="336" r="8"/><text x="44" y="341" class="grey" text-anchor="start">root</text>
+  <circle class="attacker" cx="98" cy="336" r="8"/><text x="112" y="341" class="grey" text-anchor="start">attacker (malicious mote)</text>
+  <circle class="mote" cx="294" cy="336" r="8"/><text x="308" y="341" class="grey" text-anchor="start">legitimate mote</text>
+  <path class="parent" d="M426 336h30"/><text x="464" y="341" class="grey" text-anchor="start">child to parent</text>
+  <path class="msg" d="M574 336h28"/><text x="612" y="341" class="grey" text-anchor="start">legitimate message</text>
+  <path class="bad" d="M752 336h28"/><text x="790" y="341" class="grey" text-anchor="start">caused by A</text>
+</svg>

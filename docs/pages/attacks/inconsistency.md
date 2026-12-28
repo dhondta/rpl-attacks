@@ -2,6 +2,12 @@ The malicious mote marks the messages that it forwards as errors, so that a legi
 
 ## How It Works
 
+**Category**: Resources | Indirect attack
+
+**Targeted in RPL**: the **RPL option** of the forwarded messages, whose flags O (*down*) and R (*rank error*) are used for the **loop detection**
+
+![Schematic of the attack: inconsistency](../img/attack-inconsistency.svg)
+
 Data packets carry an RPL option for detecting loops, with two flags among others:
 
 - `O` tells that the packet goes down, that is, away from the root.

@@ -2,6 +2,12 @@ The malicious mote makes its neighbors stay silent, so that the motes behind the
 
 ## How It Works
 
+**Category**: Topology | Isolation
+
+**Targeted in RPL**: the **redundancy counter** of the Trickle algorithm, which decides whether a mote sends its **DIO** messages
+
+![Schematic of the attack: DIO suppression](../img/attack-dio-suppression.svg)
+
 The motes advertise the DODAG with DIO messages. For saving energy, a mote does not send its DIO if it already heard enough consistent ones from its neighbors since the beginning of the current interval (10 by default), as its own would be redundant. This is part of the Trickle algorithm.
 
 The malicious mote sends 8 DIOs per second. Its neighbors then consider theirs as redundant. The motes that are only in the range of these neighbors receive no DIO, so they cannot join the network.

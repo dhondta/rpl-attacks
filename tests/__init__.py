@@ -9,4 +9,5 @@ from .console import Test8Arguments, Test9BackgroundTasks
 from .simulation import TestACustomMotes, TestBMaliciousMotes
 from .attacks import TestCBlackhole, TestDSelectiveForwarding, TestFDenseNetwork, TestGDioSuppression, TestHFakeRoutes, \
                      TestIInconsistency, TestJDaoFlood, TestKDaoInduction, TestLDropDao, \
-                     TestMLocalRepair, TestNWorstParent
+                     TestMLocalRepair, TestNWorstParent, TestODaoInconsistency, TestPReplayDio, \
+                     TestQSybil, TestRRogueRoot

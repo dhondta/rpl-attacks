@@ -2,6 +2,12 @@ The malicious mote chooses the worst parent instead of the best one, for lengthe
 
 ## How It Works
 
+**Category**: Topology | Sub-optimization
+
+**Targeted in RPL**: the **objective function** (MRHOF), which chooses the **preferred parent** and determines the **rank**
+
+![Schematic of the attack: worst parent](../img/attack-worst-parent.svg)
+
 Each mote compares the possible parents by their cost up to the root, then keeps the best one. The malicious mote keeps the worst one, among those that RPL accepts. The messages that go through it thus make a detour.
 
 The malicious mote also advertises a worse rank, as it depends on its parent. The motes below it hence end up choosing another parent, if they have one. This limits the effect, but these changes generate many DAO messages.

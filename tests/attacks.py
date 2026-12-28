@@ -303,3 +303,68 @@ class TestNWorstParent(AttackTestCase):
         """ > Does the malicious mote leave the root, which is its best parent, for another mote ? """
         self.assertEqual(self.count_logs('with', RELAY, "used to be fe80::c30c:0:0:0"), 0)
         self.assertGreater(self.count_logs('with', 3, "used to be fe80::c30c:0:0:0"), 0)
+
+
+class TestODaoInconsistency(AttackTestCase):
+    """ 24. DAO inconsistency attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-dao-inconsistency', ['decreased-rank', 'dao-inconsistency'], 90)
+
+    def test1_replies_are_lost(self):
+        """ > Are the replies to the mote behind the malicious one lost, and only these ? """
+        self.assertGreater(self.replies_ratio('without', VICTIM), .5)
+        self.assertGreater(self.replies_ratio('with', RELAY), .5)
+        self.assertLess(self.replies_ratio('with', VICTIM), .5)
+        self.assertGreater(self.delivery_ratio('with', VICTIM), .5)
+
+    def test2_root_is_asked_to_remove_the_route(self):
+        """ > Does the root receive an error for each of these replies ? """
+        self.assertLessEqual(self.count_logs('without', 0, "No-Path DAO received"), 1)
+        self.assertGreater(self.count_logs('with', 0, "No-Path DAO received"), 2)
+
+
+class TestPReplayDio(AttackTestCase):
+    """ 25. Routing information replay attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-replay-dio', ['replay-dio'], 90)
+
+    def test1_victim_chooses_a_mote_out_of_its_range(self):
+        """ > Does the victim choose the root as its parent though it is out of its range ? """
+        parent = "rpl_set_preferred_parent fe80::c30c:0:0:0 "
+        self.assertEqual(self.count_logs('without', VICTIM, parent), 0)
+        self.assertGreater(self.count_logs('with', VICTIM, parent), 0)
+
+
+class TestQSybil(AttackTestCase):
+    """ 26. Sybil attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-sybil', ['sybil'], 60)
+
+    def test1_neighbors_answer_to_fake_motes(self):
+        """ > Do the neighbors of the malicious mote keep adding fake neighbors and answering to them ? """
+        for message in ("Neighbor added", "Sending unicast-DIO"):
+            counts = {sim: sum(self.count_logs(sim, i, message) for i in (0, RELAY, VICTIM)) for sim in ('without', 'with')}
+            self.assertGreater(counts['with'], counts['without'] + 40)
+
+
+class TestRRogueRoot(AttackTestCase):
+    """ 27. Rogue root attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-rogue-root', [], 90, mtype_malicious='root')
+
+    def test1_victim_joins_the_wrong_dodag(self):
+        """ > Does the victim join the DODAG of the malicious mote ? """
+        self.assertGreater(self.count_logs('with', VICTIM, "Preferred DAG fd00::c30c:0:0:3"), 0)
+
+    def test2_root_does_not_receive_the_messages(self):
+        """ > Does the real root not receive its messages anymore ? """
+        self.assertGreater(self.delivery_ratio('without', VICTIM), .5)
+        self.assertLess(self.delivery_ratio('with', VICTIM), .5)

@@ -2,6 +2,12 @@ The malicious mote increases the version of the DODAG, which forces the whole ne
 
 ## How It Works
 
+**Category**: Resources | Indirect attack
+
+**Targeted in RPL**: the **version number** of the DODAG, which triggers its **global repair**
+
+![Schematic of the attack: version number](../img/attack-version-number.svg)
+
 The DODAG has a version number, which every mote copies in its DIO messages. Only the root should increase it, for asking a *global repair*: when a mote receives a DIO with a higher version, it leaves its parents and joins the new version of the DODAG.
 
 By default, nothing protects this number. The malicious mote increases it each time that it sends a DIO, and its neighbors propagate it.

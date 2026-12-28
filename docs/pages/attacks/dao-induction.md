@@ -2,6 +2,12 @@ The malicious mote makes the motes below it send their DAO messages again and ag
 
 ## How It Works
 
+**Category**: Resources | Indirect attack
+
+**Targeted in RPL**: the **DTSN** in the DIO messages, which asks the children for their **DAO** messages
+
+![Schematic of the attack: DAO induction](../img/attack-dao-induction.svg)
+
 The DIO messages contain a counter, the DTSN (*Destination Advertisement Trigger Sequence Number*). When a parent increases it, its children send their DAOs again, for example for repairing the routes.
 
 The malicious mote increases it in each DIO, and sends a DIO about every 4 seconds. Its children thus keep sending DAOs, that the motes up to the root forward. The malicious mote itself does not send much, unlike with a [DAO flood](dao-flood.md).

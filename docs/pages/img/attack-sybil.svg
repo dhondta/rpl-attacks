@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 356" font-family="Lato, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" text-anchor="middle">
+  <title>Sybil attack</title>
+  <defs>
+    <marker id="black" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14233b"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+  </defs>
+  <style>
+    .title { font-size: 16px; font-weight: 600; fill: #14233b }
+    .parent { fill: none; stroke: #7a8494; stroke-width: 1.8; stroke-dasharray: 5 4 }
+    .lost { fill: none; stroke: #c9ced6; stroke-width: 1.8; stroke-dasharray: 2 5 }
+    .msg { fill: none; stroke: #14233b; stroke-width: 2; marker-end: url(#black) }
+    .bad { fill: none; stroke: #c62828; stroke-width: 2.4; marker-end: url(#red) }
+    .label { font-size: 14.5px; fill: #14233b; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .badlabel { font-size: 14.5px; fill: #c62828; font-weight: 600; stroke: #ffffff; stroke-width: 5; paint-order: stroke; stroke-linejoin: round }
+    .root { fill: #a9d18e; stroke: #4b7a1e; stroke-width: 1.8 }
+    .mote { fill: #ffe08a; stroke: #b8860b; stroke-width: 1.8 }
+    .attacker { fill: #f28b82; stroke: #a01818; stroke-width: 1.8 }
+    .fake { fill: #fdeceb; stroke: #c62828; stroke-width: 1.8; stroke-dasharray: 4 3 }
+    .id { font-size: 18px; font-weight: 700; fill: #14233b }
+    .target { fill: #efe5fb; stroke: #7037b8; stroke-width: 1.6 }
+    .targettext { font-size: 13.5px; font-weight: 600; fill: #532391 }
+    .cross { stroke: #c62828; stroke-width: 4; stroke-linecap: round }
+    .grey { font-size: 14px; fill: #5b6472 }
+  </style>
+  <rect width="920" height="356" rx="8" fill="#ffffff"/>
+  <!-- Step 1 -->
+  <g>
+    <text x="215" y="28" class="title">1. A sends DIS under random addresses</text>
+    <path class="bad" d="M131 87L306 142"/>
+    <path class="bad" d="M81 214L306 156"/>
+    <path class="bad" d="M180 212L307 160"/>
+    <circle class="mote" cx="330" cy="150" r="19"/><text x="330" y="156" class="id">1</text>
+    <circle class="attacker" cx="110" cy="150" r="19"/><text x="110" y="156" class="id">A</text>
+    <circle class="fake" cx="110" cy="80" r="19"/><text x="110" y="86" class="id">?</text>
+    <circle class="fake" cx="60" cy="220" r="19"/><text x="60" y="226" class="id">?</text>
+    <circle class="fake" cx="160" cy="220" r="19"/><text x="160" y="226" class="id">?</text>
+    <text x="255" y="98" text-anchor="middle" class="badlabel">DIS from x1, x2, x3…</text>
+  </g>
+  <path d="M446 150h16v-8l14 14l-14 14v-8h-16z" fill="#c9ced6"/>
+  <!-- Step 2 -->
+  <g>
+    <text x="705" y="28" class="title">2. Mote 1 answers to each of them</text>
+    <path class="bad" d="M799 143L624 88"/>
+    <path class="bad" d="M799 156L574 214"/>
+    <path class="bad" d="M800 158L673 210"/>
+    <circle class="mote" cx="820" cy="150" r="19"/><text x="820" y="156" class="id">1</text>
+    <circle class="attacker" cx="600" cy="150" r="19"/><text x="600" y="156" class="id">A</text>
+    <circle class="fake" cx="600" cy="80" r="19"/><text x="600" y="86" class="id">?</text>
+    <circle class="fake" cx="550" cy="220" r="19"/><text x="550" y="226" class="id">?</text>
+    <circle class="fake" cx="650" cy="220" r="19"/><text x="650" y="226" class="id">?</text>
+    <text x="715" y="98" text-anchor="middle" class="badlabel">DIO</text>
+    <rect class="target" x="732" y="96" width="186" height="24" rx="12"/><text x="825" y="113" class="targettext">neighbor entry replaced</text>
+  </g>
+  <!-- Targeted entities of RPL -->
+  <path d="M20 280H900" stroke="#e1e4e9"/>
+  <text x="20" y="306" class="grey" text-anchor="start">Targeted in RPL:</text>
+  <rect class="target" x="134" y="289" width="120" height="24" rx="12"/><text x="194" y="306" class="targettext">neighbor table</text>
+  <rect class="target" x="262" y="289" width="164" height="24" rx="12"/><text x="344" y="306" class="targettext">DIS and DIO messages</text>
+  <!-- Legend -->
+  <circle class="root" cx="30" cy="336" r="8"/><text x="44" y="341" class="grey" text-anchor="start">root</text>
+  <circle class="attacker" cx="98" cy="336" r="8"/><text x="112" y="341" class="grey" text-anchor="start">attacker (malicious mote)</text>
+  <circle class="mote" cx="294" cy="336" r="8"/><text x="308" y="341" class="grey" text-anchor="start">legitimate mote</text>
+  <path class="parent" d="M426 336h30"/><text x="464" y="341" class="grey" text-anchor="start">child to parent</text>
+  <path class="msg" d="M574 336h28"/><text x="612" y="341" class="grey" text-anchor="start">legitimate message</text>
+  <path class="bad" d="M752 336h28"/><text x="790" y="341" class="grey" text-anchor="start">caused by A</text>
+</svg>

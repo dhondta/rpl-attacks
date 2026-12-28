@@ -2,6 +2,12 @@ The malicious mote attracts the traffic of other motes, then drops it. The root 
 
 ## How It Works
 
+**Category**: Topology | Isolation
+
+**Targeted in RPL**: the **rank**, for attracting the messages, then the **upward forwarding**, that is, the transmission of the messages to the preferred parent
+
+![Schematic of the attack: blackhole](../img/attack-blackhole.svg)
+
 The attack combines two building blocks:
 
 1. [`decreased-rank`](decreased-rank.md) attracts the traffic, by advertising the rank of the root.
