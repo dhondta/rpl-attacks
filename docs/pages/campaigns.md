@@ -144,7 +144,19 @@ LOG_INFO_6ADDR(sender_addr);
 LOG_INFO_("\n");
 ```
 
-Each message of a mote must be unique, e.g. with a sequence number. The latency is measured between these two lines, hence it includes a few milliseconds for printing them. Only the messages from the sensors to the root are considered, not the replies.
+Each message of a mote must be unique, e.g. with a sequence number. The latency is measured between these two lines, hence it includes a few milliseconds for printing them.
+
+If the root replies, the delivery ratio of the **replies** is also computed when these are logged. This is optional.
+
+```c
+/* in the root, after the line above and before replying */
+LOG_INFO("Responding with message: %s\n", buf);
+
+/* in the sensor, when receiving the reply */
+LOG_INFO("Response from the server: '%.*s'\n", datalen, (const char *)data);
+```
+
+A reply is attributed to the sensor whose message was logged just before by the root. Each reply must be unique too.
 
 -----
 

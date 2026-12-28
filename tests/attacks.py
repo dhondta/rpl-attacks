@@ -1,11 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import unittest
+from csv import DictReader
 from os.path import exists, expanduser, join
 
 from core.commands import clean, make, run
 from core.conf.constants import EXPERIMENT_FOLDER
-from core.utils.parser import get_application_messages, get_energest_measures
+from core.utils.parser import get_application_messages, get_application_replies, get_energest_measures
 from core.utils.rpla import set_motes_to_simulation
 
 
@@ -72,6 +73,24 @@ class TestCBlackhole(AttackTestCase):
                 self.assertTrue(exists(join(path, 'results', filename)))
         with open(join(self.path, 'report.md')) as f:
             self.assertIn('energest.png', f.read())
+
+
+    def test4_replies_are_reported(self):
+        """ > Is the delivery ratio of the replies from the root in the results ? """
+        for sim in ('without', 'with'):
+            path = join(self.path, sim + '-malicious')
+            replies = get_application_replies(path)
+            with open(join(path, 'results', 'application.csv')) as f:
+                rows = {int(row['mote_id']): row for row in DictReader(f)}
+            self.assertEqual(sorted(rows), [RELAY, VICTIM])
+            for mote_id, row in rows.items():
+                # the root replies to each message that it receives
+                self.assertEqual(int(row['replies_sent']), len(replies[mote_id]))
+                self.assertGreaterEqual(int(row['replies_sent']), int(row['received']))
+                self.assertEqual(int(row['replies_received']), sum(r is not None for _, r in replies[mote_id]))
+            self.assertGreater(float(rows[RELAY]['replies_delivery_ratio']), .5)
+        with open(join(self.path, 'report.md')) as f:
+            self.assertIn('the replies of the root', f.read())
 
 
 class TestDSelectiveForwarding(AttackTestCase):

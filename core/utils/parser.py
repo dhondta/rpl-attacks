@@ -19,6 +19,7 @@ from core.utils.rpla import get_available_platforms, get_motes_from_simulation
 
 __all__ = [
     'get_application_messages',
+    'get_application_replies',
     'get_energest_measures',
     'parsing_chain',
 ]
@@ -41,8 +42,9 @@ def parsing_chain(path, logger=None):
     __draw_power_barchart(path, logger)
     if read_config(join(path, pardir)).get('app_messages'):
         messages = get_application_messages(path)
-        __convert_application_messages_to_csv(path, messages, logger)
-        __draw_application_barcharts(path, messages, logger)
+        replies = get_application_replies(path) if read_config(join(path, pardir)).get('app_replies') else None
+        __convert_application_messages_to_csv(path, messages, replies, logger)
+        __draw_application_barcharts(path, messages, replies, logger)
     if read_config(join(path, pardir)).get('energest'):
         measures = get_energest_measures(path)
         __convert_energest_measures_to_csv(path, measures, logger)
@@ -272,6 +274,8 @@ SERIAL_REGEX = r'^(?P<time>\d+)\s+ID\:(?P<mote_id>\d+)\s+.*?'
 ADDRESS_REGEX = SERIAL_REGEX + r'Tentative link-local IPv6 address: (?P<address>\S+)$'
 SENT_REGEX = SERIAL_REGEX + escape(APP_SENT) + r'\S+ \(msg: (?P<message>.*)\)$'
 RECEIVED_REGEX = SERIAL_REGEX + escape(APP_RECEIVED) + r"'(?P<message>.*)' from (?P<address>\S+)$"
+REPLY_SENT_REGEX = SERIAL_REGEX + escape(APP_REPLY_SENT) + r'(?P<message>.*)$'
+REPLY_RECEIVED_REGEX = SERIAL_REGEX + escape(APP_REPLY_RECEIVED) + r"'(?P<message>.*)'$"
 
 
 def get_application_messages(path):
@@ -282,9 +286,29 @@ def get_application_messages(path):
     :param path: path to the experiment (including [with-|without-malicious])
     :return: dictionary with, for each sensor, the list of its messages as [time sent, time received or None] (in us)
     """
+    return __match_application_messages(path)[0]
+
+
+def get_application_replies(path):
+    """
+    This function matches the replies sent by the root with those received by the sensors (from ./data/serial.log). A
+     reply is for the sensor whose message was logged just before by the root. Each reply to a given sensor must be
+     unique, e.g. thanks to a sequence number.
+
+    :param path: path to the experiment (including [with-|without-malicious])
+    :return: dictionary with, for each sensor, the list of the replies as [time sent, time received or None] (in us)
+    """
+    return __match_application_messages(path)[1]
+
+
+def __match_application_messages(path):
+    """
+    This function collects the application messages and the replies per sensor (see the two functions above).
+    """
     motes = get_motes_from_simulation(join(path, 'simulation.csc'), as_dictionary=False)
     messages = {int(m['id']): {} for m in motes if m['motetype_identifier'] == 'sensor'}
-    ids = {}
+    replies = {mote_id: {} for mote_id in messages}
+    ids, last_senders = {}, {}
 
     def interface_id(address):
         try:
@@ -306,10 +330,24 @@ def get_application_messages(path):
                 continue
             m = match(RECEIVED_REGEX, line)
             if m is not None:
-                sent = messages.get(ids.get(interface_id(m.group('address'))), {}).get(m.group('message'))
+                sender = last_senders[m.group('mote_id')] = ids.get(interface_id(m.group('address')))
+                sent = messages.get(sender, {}).get(m.group('message'))
                 if sent is not None and sent[1] is None:  # a message could be received twice
                     sent[1] = int(m.group('time'))
-    return {mote_id: list(sent.values()) for mote_id, sent in sorted(messages.items())}
+                continue
+            m = match(REPLY_SENT_REGEX, line)
+            if m is not None:
+                # the sender is forgotten, so that a reply is never attributed to the sender of an older message
+                sender = last_senders.pop(m.group('mote_id'), None)
+                if sender in replies:
+                    replies[sender][m.group('message')] = [int(m.group('time')), None]
+                continue
+            m = match(REPLY_RECEIVED_REGEX, line)
+            if m is not None:
+                sent = replies.get(int(m.group('mote_id')), {}).get(m.group('message'))
+                if sent is not None and sent[1] is None:
+                    sent[1] = int(m.group('time'))
+    return tuple({mote_id: list(sent.values()) for mote_id, sent in sorted(d.items())} for d in (messages, replies))
 
 
 def __get_latencies(messages):
@@ -319,19 +357,22 @@ def __get_latencies(messages):
     return [(received - sent) / 1000 for sent, received in messages if received is not None]
 
 
-def __convert_application_messages_to_csv(path, messages, logger=None):
+def __convert_application_messages_to_csv(path, messages, replies=None, logger=None):
     """
     This function creates a CSV file (to ./results) with the delivery ratio and the latency for each sensor.
 
     :param path: path to the experiment (including [with-|without-malicious])
     :param messages: application messages per sensor
+    :param replies: replies of the root per sensor, None if the motes do not log these
     :param logger: logging.Logger instance
     """
     if logger:
         logger.debug(" > Computing delivery ratio and latency...")
+    fields = ['mote_id', 'sent', 'received', 'delivery_ratio', 'average_latency_ms', 'maximum_latency_ms']
+    if replies is not None:
+        fields += ['replies_sent', 'replies_received', 'replies_delivery_ratio']
     with open(join(path, 'results', 'application.csv'), 'w') as f:
-        writer = DictWriter(f, delimiter=',', fieldnames=['mote_id', 'sent', 'received', 'delivery_ratio',
-                                                          'average_latency_ms', 'maximum_latency_ms'])
+        writer = DictWriter(f, delimiter=',', fieldnames=fields)
         writer.writeheader()
         for mote_id, sent in messages.items():
             latencies = __get_latencies(sent)
@@ -341,38 +382,49 @@ def __convert_application_messages_to_csv(path, messages, logger=None):
             if len(latencies) > 0:
                 row['average_latency_ms'] = round(sum(latencies) / len(latencies), 1)
                 row['maximum_latency_ms'] = round(max(latencies), 1)
+            if replies is not None:
+                row['replies_sent'] = len(replies[mote_id])
+                row['replies_received'] = len(__get_latencies(replies[mote_id]))
+                if len(replies[mote_id]) > 0:
+                    row['replies_delivery_ratio'] = round(row['replies_received'] / row['replies_sent'], 4)
             writer.writerow(row)
 
 
-def __draw_application_barcharts(path, messages, logger=None):
+def __draw_application_barcharts(path, messages, replies=None, logger=None):
     """
     This function plots the delivery ratio and the average latency for each sensor (to ./results).
 
     :param path: path to the experiment (including [with-|without-malicious])
     :param messages: application messages per sensor
+    :param replies: replies of the root per sensor, None if the motes do not log these
     :param logger: logging.Logger instance
     """
     if logger:
         logger.debug(" > Drawing delivery ratio and latency bar charts to PNG...")
-    pyplot.clf()
     latencies = {mote_id: __get_latencies(sent) for mote_id, sent in messages.items()}
-    sent, received = sum(map(len, messages.values())), sum(map(len, latencies.values()))
-    ind, labels = numpy.arange(len(messages)), tuple(messages)
-    axes = pyplot.subplot(2, 1, 1)
-    bars = axes.bar(ind, [100 * len(latencies[i]) / max(len(messages[i]), 1) for i in messages], color='b')
-    # a mote that did not join the DODAG does not send anything, hence the ratio is not enough
-    axes.bar_label(bars, ['{}/{}'.format(len(latencies[i]), len(messages[i])) for i in messages], fontsize=7)
-    axes.set_title("Messages received by the root ({} of {})".format(received, sent))
-    axes.set_ylabel("Delivery ratio (%)")
-    axes.set_ylim(0, 110)
-    axes.set_xticks(ind, labels)
-    axes = pyplot.subplot(2, 1, 2)
+    charts = [("Messages received by the root", messages, 'b')]
+    if replies is not None:
+        charts.append(("Replies received by the sensors", replies, 'c'))
+    ind, labels, rows = numpy.arange(len(messages)), tuple(messages), len(charts) + 1
+    figure = pyplot.figure(figsize=(6.4, 2.4 * rows))
+    for row, (title, sent, color) in enumerate(charts, 1):
+        received = {mote_id: len(__get_latencies(sent[mote_id])) for mote_id in messages}
+        axes = figure.add_subplot(rows, 1, row)
+        bars = axes.bar(ind, [100 * received[i] / max(len(sent[i]), 1) for i in messages], color=color)
+        # a mote that did not join the DODAG does not send anything, hence the ratio is not enough
+        axes.bar_label(bars, ['{}/{}'.format(received[i], len(sent[i])) for i in messages], fontsize=7)
+        axes.set_title("{} ({} of {})".format(title, sum(received.values()), sum(map(len, sent.values()))))
+        axes.set_ylabel("Delivery ratio (%)")
+        axes.set_ylim(0, 110)
+        axes.set_xticks(ind, labels)
+    axes = figure.add_subplot(rows, 1, rows)
     axes.bar(ind, [sum(latencies[i]) / max(len(latencies[i]), 1) for i in messages], color='g')
     axes.set_ylabel("Average latency (ms)")
     axes.set_xlabel("Mote")
     axes.set_xticks(ind, labels)
-    pyplot.tight_layout()
-    pyplot.savefig(join(path, 'results', 'application.png'))
+    figure.tight_layout()
+    figure.savefig(join(path, 'results', 'application.png'))
+    pyplot.close(figure)
 
 
 ENERGEST_REGEX = r'^(?P<time>\d+)\s+ID\:(?P<mote_id>\d+)\s+#E (?P<ticks>\d+ \d+ \d+ \d+ \d+)/(?P<second>\d+)$'

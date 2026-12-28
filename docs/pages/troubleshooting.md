@@ -78,6 +78,18 @@ The report is complete only after the `run` command. If `run` failed, the end of
 
 The motes must exchange messages: use `mtype_root=echo mtype_sensor=echo`, or [make your own motes](campaigns.md#custom-motes) log these.
 
+### Replies are lost without any attack
+
+With the `z1`, the neighbor table of a mote has 8 entries, of which RPL keeps 3 for its possible parents. If more than 5 motes are direct children of the root, it has no route to the others, nor to the motes behind them. The messages to the root are not affected.
+
+For avoiding this, add the following line to `[FRAMEWORK_FOLDER]/templates/experiment/motes/project-conf.h`, then make the experiment again:
+
+```c
+#define NBR_TABLE_CONF_MAX_NEIGHBORS 16
+```
+
+This takes about 400 more bytes of the 8 KB of RAM of the `z1`.
+
 ### `pcap.csv` contains `Tshark is not installed !`
 
 Install TShark and run the experiment again. The capture itself, `data/output.pcap`, does not need it.

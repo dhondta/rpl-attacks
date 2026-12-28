@@ -98,7 +98,7 @@ Insert your comments here.
 {% if app_messages %}
 #### Application Analysis
 
-The following pictures show the messages sent by the sensors that the root received, and their average latency:
+The following pictures show the messages sent by the sensors that the root received{% if app_replies %}, the replies of the root that the sensors received{% endif %}, and the average latency of the messages to the root:
 
 <div class="left">
   <figure>

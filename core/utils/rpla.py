@@ -31,6 +31,7 @@ __all__ = [
     'list_mote_types',
     'list_wsn_gen_algorithms',
     'logs_application_messages',
+    'logs_application_replies',
     'render_campaign',
     'render_templates',
     'validated_parameters',
@@ -236,7 +237,25 @@ def logs_application_messages(path):
     :param path: path to the folder with root.c and sensor.c
     :return: True if the messages are logged, otherwise False
     """
-    for name, marker in [('root.c', APP_RECEIVED), ('sensor.c', APP_SENT)]:
+    return __logs(path, APP_RECEIVED, APP_SENT)
+
+
+def logs_application_replies(path):
+    """
+    This function checks if the root and the sensors also log the replies of the root, that is, if the delivery ratio
+     can be computed in this direction too.
+
+    :param path: path to the folder with root.c and sensor.c
+    :return: True if the messages and their replies are logged, otherwise False
+    """
+    return logs_application_messages(path) and __logs(path, APP_REPLY_SENT, APP_REPLY_RECEIVED)
+
+
+def __logs(path, root_marker, sensor_marker):
+    """
+    This function checks if the source code of the root and the sensors contains the given log messages.
+    """
+    for name, marker in [('root.c', root_marker), ('sensor.c', sensor_marker)]:
         with open(join(path, name)) as f:
             if marker not in f.read():
                 return False

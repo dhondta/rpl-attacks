@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 
 from core.common.wsngenerator import grid, place_malicious, quadrants
 from core.conf.constants import DEFAULTS, TEMPLATES_FOLDER
-from core.utils.parser import get_application_messages
-from core.utils.rpla import logs_application_messages, write_template
+from core.utils.parser import get_application_messages, get_application_replies
+from core.utils.rpla import logs_application_messages, logs_application_replies, write_template
 
 
 MOTE = """
@@ -34,10 +34,28 @@ SERIAL = """\
 9000\tID:0\t[INFO: App       ] Server received: 'Hello 2 from the client' from fd00::c30c:0:0:1
 9500\tID:0\t[INFO: App       ] Server received: 'Hello 2 from the client' from not-an-address
 """
+REPLIES = """\
+9600\tID:0\t[INFO: App       ] Responding with message: Reply - (1)
+10000\tID:0\t[INFO: App       ] Server received: 'Hello 3 from the client' from fd00::c30c:0:0:1
+10100\tID:0\t[INFO: App       ] Responding with message: Reply - (2)
+10200\tID:0\t[INFO: App       ] Server received: 'Hello 3 from the client' from fd00::c30c:0:0:2
+10300\tID:0\t[INFO: App       ] Responding with message: Reply - (3)
+10400\tID:0\t[INFO: App       ] Responding with message: Reply - (4)
+11000\tID:2\t[INFO: App       ] Response from the server: 'Reply - (3)'
+12000\tID:2\t[INFO: App       ] Response from the server: 'Reply - (3)'
+13000\tID:2\t[INFO: App       ] Response from the server: 'Reply - (2)'
+"""
 
 
 class TestACustomMotes(unittest.TestCase):
     """ 10. Custom motes and their application messages """
+
+    def write_simulation(self, path, serial):
+        makedirs(join(path, 'data'))
+        with open(join(path, 'simulation.csc'), 'w') as f:
+            f.write(''.join(MOTE.format(i, t) for i, t in enumerate(['root', 'sensor', 'sensor', 'sensor'])))
+        with open(join(path, 'data', 'serial.log'), 'w') as f:
+            f.write(serial)
 
     def test1_c_files_are_not_rendered(self):
         """ > Are the C files copied as is ? """
@@ -54,12 +72,9 @@ class TestACustomMotes(unittest.TestCase):
     def test2_application_messages_are_matched(self):
         """ > Are lost, repeated and unknown messages correctly handled ? """
         with TemporaryDirectory() as path:
-            makedirs(join(path, 'data'))
-            with open(join(path, 'simulation.csc'), 'w') as f:
-                f.write(''.join(MOTE.format(i, t) for i, t in enumerate(['root', 'sensor', 'sensor', 'sensor'])))
-            with open(join(path, 'data', 'serial.log'), 'w') as f:
-                f.write(SERIAL)
+            self.write_simulation(path, SERIAL)
             self.assertEqual(get_application_messages(path), {1: [[1000, None], [8000, 9000]], 2: [[2000, 5000]], 3: []})
+            self.assertEqual(get_application_replies(path), {1: [], 2: [], 3: []})
 
     def test3_echo_motes_log_their_messages(self):
         """ > Are the motes that log application messages recognized ? """
@@ -70,6 +85,21 @@ class TestACustomMotes(unittest.TestCase):
                         with open(join(path, name + '.c'), 'w') as dst:
                             dst.write(src.read())
                 self.assertIs(logs_application_messages(path), expected)
+                self.assertIs(logs_application_replies(path), expected)
+                # motes that log their messages but not the replies
+                with open(join(path, 'root.c')) as f:
+                    source = f.read()
+                with open(join(path, 'root.c'), 'w') as f:
+                    f.write(source.replace("Responding with", "Sending"))
+                self.assertIs(logs_application_messages(path), expected)
+                self.assertFalse(logs_application_replies(path))
+
+    def test4_replies_are_matched(self):
+        """ > Are the replies attributed to the right sensor, including lost, repeated and unexpected ones ? """
+        with TemporaryDirectory() as path:
+            self.write_simulation(path, SERIAL + REPLIES)
+            # replies 1 and 4 do not follow a message from a known sensor ; reply 2 was not for mote 2
+            self.assertEqual(get_application_replies(path), {1: [[10100, None]], 2: [[10300, 11000]], 3: []})
 
 
 class TestBMaliciousMotes(unittest.TestCase):

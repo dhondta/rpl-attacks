@@ -17,7 +17,7 @@ user@host:rpl-attacks>> make my-simulation blocks=hello-flood mtype_root=echo mt
 user@host:rpl-attacks>> run my-simulation
 ```
 
-With the `echo` motes, the report also shows the impact on the messages of an application.
+With the `echo` motes, the report also shows the impact on the messages of an application, both to the root and back to the sensors.
 
 ## Combining Attacks
 
