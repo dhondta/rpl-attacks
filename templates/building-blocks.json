@@ -39,5 +39,11 @@ Building blocks consist of either RPL Classic configuration constants or single-
       ["#include \"net/packetbuf.h\"", "#include \"net/packetbuf.h\"\n#include \"lib/random.h\""],
       ["/* Update HBH option at forwarders. */", "if(random_rand() % 100 < 50) { return 0; }"]
     ]
+  },
+  "dio-suppression": {
+    "rpl-timers.c": [
+      ["static uint16_t next_dis;", "static uint16_t next_dis;\n\nstatic struct ctimer flood_timer;\nstatic void\nflood_dio(void *ptr)\n{\n  rpl_dag_t *dag = rpl_get_any_dag();\n  if(dag != NULL) { dio_output(dag->instance, NULL); }\n  ctimer_reset(&flood_timer);\n}"],
+      ["ctimer_set(&periodic_timer, CLOCK_SECOND, handle_periodic_timer, NULL);", "ctimer_set(&periodic_timer, CLOCK_SECOND, handle_periodic_timer, NULL);\n  ctimer_set(&flood_timer, CLOCK_SECOND / 8, flood_dio, NULL);"]
+    ]
   }
 }

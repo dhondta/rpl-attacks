@@ -18,6 +18,7 @@ nav:
     - Decreased Rank: attacks/decreased-rank.md
     - Blackhole: attacks/blackhole.md
     - Selective Forwarding: attacks/selective-forwarding.md
+    - DIO Suppression: attacks/dio-suppression.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md

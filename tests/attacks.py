@@ -41,6 +41,16 @@ class AttackTestCase(unittest.TestCase):
         self.assertGreater(len(messages), 0)
         return sum(received is not None for _, received in messages) / len(messages)
 
+    def replies_ratio(self, sim, mote_id):
+        replies = get_application_replies(join(self.path, sim + '-malicious'))[mote_id]
+        self.assertGreater(len(replies), 0)
+        return sum(received is not None for _, received in replies) / len(replies)
+
+    def count_logs(self, sim, mote_id, message):
+        """ Count the RPL messages logged by a mote that contain the given text """
+        with open(join(self.path, sim + '-malicious', 'data', 'rpl.log'), errors='replace') as f:
+            return sum('\tID:{}\t'.format(mote_id) in line and message in line for line in f)
+
 
 class TestCBlackhole(AttackTestCase):
     """ 12. Blackhole attack """
@@ -146,3 +156,29 @@ class TestFDenseNetwork(AttackTestCase):
             self.assertEqual(sizes, sorted(sizes, reverse=True))
             self.assertEqual((sizes[0], sizes[-1]), (16, 8))
         self.assertEqual(get_max_neighbors(22), 16)  # 20 sensors and 1 malicious mote
+
+
+class TestGDioSuppression(AttackTestCase):
+    """ 16. DIO suppression attack """
+
+    @classmethod
+    def setUpClass(cls):
+        # the victim is out of the range of the malicious mote ; it can only join the network through the relay
+        cls.simulate('test-dio-suppression', ['dio-suppression'], 60, motes=[
+            {'id': 0, 'type': 'root', 'x': 0, 'y': 0, 'z': 0},
+            {'id': RELAY, 'type': 'sensor', 'x': 40, 'y': 20, 'z': 0},
+            {'id': VICTIM, 'type': 'sensor', 'x': 80, 'y': 30, 'z': 0},
+            {'id': 3, 'type': 'malicious', 'x': 20, 'y': -20, 'z': 0},
+        ])
+
+    def test1_dios_are_suppressed(self):
+        """ > Does the neighbor of the malicious mote stop sending DIOs ? """
+        self.assertGreater(self.count_logs('without', RELAY, "Sending a multicast-DIO"), 2)
+        self.assertLessEqual(self.count_logs('with', RELAY, "Sending a multicast-DIO"), 2)
+
+    def test2_victim_does_not_join(self):
+        """ > Is the mote behind this neighbor kept out of the network ? """
+        self.assertGreater(self.delivery_ratio('without', VICTIM), .5)
+        self.assertGreater(self.delivery_ratio('with', RELAY), .5)
+        self.assertEqual(self.count_logs('with', VICTIM, "Joined DAG"), 0)
+        self.assertEqual(get_application_messages(join(self.path, 'with-malicious'))[VICTIM], [])

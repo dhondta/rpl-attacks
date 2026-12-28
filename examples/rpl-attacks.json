@@ -6,6 +6,7 @@ Available Building Blocks :
  - decreased-rank
  - drop-messages
  - selective-forwarding
+ - dio-suppression
 
 Available Root mote types :
  - dummy [default]
