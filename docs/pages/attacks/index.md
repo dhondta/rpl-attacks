@@ -1,8 +1,8 @@
 # Attacks
 
-The framework comes with thirteen attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
+The framework comes with seventeen attacks. Nearly all of them rely on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes. The page of each attack has a schematic that shows how it works and what it targets in RPL.
 
-[![Taxonomy of the attacks against RPL, with the thirteen attacks covered by the framework](../img/taxonomy.svg)](../img/taxonomy.svg)
+[![Taxonomy of the attacks against RPL, with the seventeen attacks covered by the framework](../img/taxonomy.svg)](../img/taxonomy.svg)
 
 *Extended from [A Taxonomy of Attacks in RPL-based Internet of Things](https://inria.hal.science/hal-01207859v1) (A. Mayzaud, R. Badonnel and I. Chrisment). `decreased-rank` appears twice, as it also attracts the traffic like a sinkhole.*
 
@@ -23,6 +23,10 @@ The figure classifies the attacks by their goal, while this table shows what the
 [DAO dropping](drop-dao.md) | `drop-dao` | traffic | the motes below the malicious one do not receive the messages from the root anymore
 [Local repair](local-repair.md) | `decreased-rank` and `local-repair` | resources and traffic | the motes keep updating their routes and a part of the messages is lost
 [Worst parent](worst-parent.md) | `worst-parent` | topology and resources | the messages make a detour and the motes change their parent more often
+[DAO inconsistency](dao-inconsistency.md) | `dao-inconsistency` | traffic | the messages that go down through the malicious mote are lost and their routes are removed
+[Routing information replay](replay-dio.md) | `replay-dio` | topology and traffic | the motes choose wrong parents and a part of the messages is lost
+[Sybil](sybil.md) | `sybil` | resources and topology | the neighbors keep answering to motes that do not exist
+[Rogue root](rogue-root.md) | none (`mtype_malicious=root`) | topology and traffic | the motes join the DODAG of the malicious one
 
 For running one of them:
 
@@ -49,4 +53,8 @@ These indicators rely on a capture of the whole network, which a real mote does 
 
 A **wormhole** is not possible with building blocks only, as it needs two malicious motes with a private link between them.
 
-The other attacks that are not covered are in grey in the [taxonomy](#attacks) above. The [academic report](../report.pdf) describes its categories.
+**Sniffing** and **traffic analysis** are passive: there is nothing to alter in RPL. The packet captures of the simulations already allow studying them.
+
+**Increased rank** and **routing table falsification** were tried but had little effect in networks of 14 sensors. With the first one, the other motes simply avoid the malicious one, which generates about 50% more DAO messages but no loss. With the second one, at least 94% of the replies from the root still arrived.
+
+These attacks are in grey in the [taxonomy](#attacks) above. The [academic report](../report.pdf) describes its categories.

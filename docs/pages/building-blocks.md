@@ -193,5 +193,8 @@ The page of each attack explains its building block:
 - [DAO dropping](attacks/drop-dao.md): code
 - [Local repair](attacks/local-repair.md): code, combined with the decreased rank
 - [Worst parent](attacks/worst-parent.md): code, in the objective function
+- [DAO inconsistency](attacks/dao-inconsistency.md): code
+- [Routing information replay](attacks/replay-dio.md): code
+- [Sybil](attacks/sybil.md): code
 
 The [tutorial](tutorial.md) goes through the whole process, with the blackhole as an example.

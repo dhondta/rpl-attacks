@@ -14,6 +14,9 @@ Available Building Blocks :
  - drop-dao
  - local-repair
  - worst-parent
+ - dao-inconsistency
+ - replay-dio
+ - sybil
 
 Available Root mote types :
  - dummy [default]
@@ -228,6 +231,66 @@ Available Malicious mote types :
     },
     "malicious": {
       "building-blocks": ["worst-parent"]
+    }
+  },
+  "dao-inconsistency-attack": {
+    "simulation": {
+      "title": "DAO Inconsistency Attack",
+      "goal": "Demonstrate that a node can have valid routes removed by its ancestors.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root for attracting other nodes. It then drops the messages going down and tells its parent that it has no route for them.",
+      "comment-1": "The DODAG looks normal, except that some nodes may have chosen the malicious one (in red) as their parent. Only the nodes that are behind it are affected.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root still receives the messages of all the nodes. The delivery ratio of the replies shows the attack: the nodes that are behind the malicious one, if any, do not receive them.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank", "dao-inconsistency"]
+    }
+  },
+  "routing-information-replay-attack": {
+    "simulation": {
+      "title": "Routing Information Replay Attack",
+      "goal": "Demonstrate that repeating valid messages is enough for disturbing the DODAG.",
+      "notes": "With its modified RPL library, the malicious node sends again each multicast DIO message that it receives, so that the other nodes believe that its original sender is a neighbor.",
+      "comment-1": "The nodes may have chosen a parent that is out of their range. They keep changing their parent, so that the final DODAG only shows one of their choices.",
+      "comment-2": "The nodes can send more messages because of the changes of parents.",
+      "comment-3": "Some messages can be lost because of the loops. This is more likely in a network with more hops and varies a lot from one simulation to another.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["replay-dio"]
+    }
+  },
+  "sybil-attack": {
+    "simulation": {
+      "title": "Sybil Attack",
+      "goal": "Demonstrate that a single node can pretend to be many ones.",
+      "notes": "With its modified RPL library, the malicious node asks its possible parents for routing information every second, each time with another random address.",
+      "comment-1": "The nodes avoid the malicious one (in red) if they can, as it keeps disappearing from their neighbor table.",
+      "comment-2": "The possible parents of the malicious node, including the root, send many more messages, as they answer to each request. The nodes in their range spend more time receiving.",
+      "comment-3": "The messages usually still arrive in a small network. In a network with more hops, some nodes stay without any parent for a while.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["sybil"]
+    }
+  },
+  "rogue-root-attack": {
+    "simulation": {
+      "title": "Rogue Root Attack",
+      "goal": "Demonstrate that the nodes cannot know which root is the real one.",
+      "notes": "This attack does not need any building block: the malicious node is a root, which creates its own DODAG.",
+      "comment-1": "The nodes can be split between two DODAGs: the one of the real root and the one of the malicious node (in red). This depends on the topology: nodes close to the real root have less reason to change.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root does not receive the messages of the nodes that stay in the DODAG of the malicious one.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "type": "root"
     }
   }
 }

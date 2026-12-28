@@ -26,6 +26,10 @@ nav:
     - DAO Dropping: attacks/drop-dao.md
     - Local Repair: attacks/local-repair.md
     - Worst Parent: attacks/worst-parent.md
+    - DAO Inconsistency: attacks/dao-inconsistency.md
+    - Routing Information Replay: attacks/replay-dio.md
+    - Sybil: attacks/sybil.md
+    - Rogue Root: attacks/rogue-root.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md

@@ -70,7 +70,7 @@ user@host:rpl-attacks>> make my-simulation n=15 duration=300 blocks=hello-flood,
 **Attack** |  | 
 `blocks` | comma-separated list of [building blocks](building-blocks.md) | none
 `n_malicious` | number of malicious motes | `1`
-`mtype_malicious` | type of the malicious motes: `sensor` or `root` | `sensor`
+`mtype_malicious` | type of the malicious motes: `sensor` or `root` (see the [rogue root](attacks/rogue-root.md)) | `sensor`
 `malicious_target` | platform of the malicious motes | same as `target`
 `ext_lib` | path to [another RPL library](building-blocks.md#using-another-rpl-library) for the malicious motes | none
 **Network** |  | 
