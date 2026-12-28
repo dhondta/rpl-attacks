@@ -27,4 +27,6 @@ jobs:
       run: python -m pip install --upgrade pip pip-audit
     - name: Audit dependencies
       # no pyproject.toml here ; resolves requirements.txt in an isolated environment, so only these are audited
-      run: pip-audit -r requirements.txt
+      # CVE-2026-137940 (Pillow <= 13.0.0, no fix yet): crash in ImageMath, which is not used here ; to be removed from
+      #  the command once a fixed version of Pillow is released
+      run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
