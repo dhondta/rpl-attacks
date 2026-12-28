@@ -1,6 +1,6 @@
 # Attacks
 
-The framework comes with six attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
+The framework comes with seven attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
 
 **Attack** | **Building block** | **Target** | **Main effect**
 --- | --- | --- | ---
@@ -10,6 +10,7 @@ The framework comes with six attacks. Each one relies on [building blocks](../bu
 [Blackhole](blackhole.md) | `decreased-rank` and `drop-messages` | traffic | the messages that go through the malicious mote are lost
 [Selective forwarding](selective-forwarding.md) | `decreased-rank` and `selective-forwarding` | traffic | a part of these messages is lost
 [DIO suppression](dio-suppression.md) | `dio-suppression` | topology | the motes behind the neighbors of the malicious one cannot join the network
+[Fake routes](fake-routes.md) | `fake-routes` | resources and traffic | some motes do not receive the messages from the root anymore
 
 For running one of them:
 

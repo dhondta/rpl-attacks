@@ -182,3 +182,23 @@ class TestGDioSuppression(AttackTestCase):
         self.assertGreater(self.delivery_ratio('with', RELAY), .5)
         self.assertEqual(self.count_logs('with', VICTIM, "Joined DAG"), 0)
         self.assertEqual(get_application_messages(join(self.path, 'with-malicious'))[VICTIM], [])
+
+
+class TestHFakeRoutes(AttackTestCase):
+    """ 17. Routing table overload """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-fake-routes', ['fake-routes'], 90)
+
+    def test1_replies_are_lost(self):
+        """ > Are the replies of the root lost, but not the messages that it receives ? """
+        self.assertGreater(self.replies_ratio('without', VICTIM), .5)
+        self.assertLess(self.replies_ratio('with', VICTIM), .5)
+        for mote_id in (RELAY, VICTIM):
+            self.assertGreater(self.delivery_ratio('with', mote_id), .5)
+
+    def test2_routing_table_is_full(self):
+        """ > Has the root no room for more routes ? """
+        self.assertEqual(self.count_logs('without', 0, "No space for more route entries"), 0)
+        self.assertGreater(self.count_logs('with', 0, "No space for more route entries"), 0)
