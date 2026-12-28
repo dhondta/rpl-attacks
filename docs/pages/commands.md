@@ -98,7 +98,7 @@ These commands take the name of a [campaign](campaigns.md), that is, of its JSON
 `remake_all [campaign]` | compile the malicious motes of the campaign again
 `clean_all [campaign]` | remove the experiments of the campaign ; the JSON file is kept
 `drop [campaign]` | remove the JSON file of the campaign
-`demo` | copy, make and run the campaign `examples/rpl-attacks.json`
+`demo` | copy, make and run the campaign `examples/rpl-attacks.json`, with all the [attacks](attacks/index.md)
 
 -----
 

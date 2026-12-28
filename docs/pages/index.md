@@ -35,7 +35,7 @@ solve a problem | [Troubleshooting](troubleshooting.md)
 
 ## Test Cases
 
-These pictures come from simulations of 120 seconds with 10 sensors, mote 0 being the root. The networks are generated at random, so your results will be different. The first three attacks are in the campaign of the [`demo`](commands.md#campaign) command (`examples/rpl-attacks.json`).
+These pictures come from simulations of 120 seconds with 10 sensors, mote 0 being the root. The networks are generated at random, so your results will be different. These attacks, with a single malicious mote, are in the campaign of the [`demo`](commands.md#campaign) command (`examples/rpl-attacks.json`).
 
 **Hello flood**
 
