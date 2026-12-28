@@ -221,3 +221,21 @@ class TestIInconsistency(AttackTestCase):
         """ > Are the messages forwarded by the malicious mote, then dropped by the root ? """
         self.assertEqual(self.count_logs('without', 0, "Rank error signaled"), 0)
         self.assertGreater(self.count_logs('with', 0, "Rank error signaled"), 0)
+
+
+class TestJDaoFlood(AttackTestCase):
+    """ 19. DAO flood """
+
+    @classmethod
+    def setUpClass(cls):
+        # the malicious mote is at the end of a line, 3 hops away from the root
+        cls.simulate('test-dao-flood', ['dao-flood'], 60, motes=[
+            {'id': i, 'type': mote_type, 'x': 40 * i, 'y': 0, 'z': 0}
+            for i, mote_type in enumerate(['root', 'sensor', 'sensor', 'malicious'])
+        ])
+
+    def test1_daos_are_forwarded_up_to_the_root(self):
+        """ > Do all the motes on the path to the root receive the DAOs ? """
+        for mote_id in (0, 1, 2):
+            self.assertGreater(self.count_logs('with', mote_id, "Received a DAO"),
+                               50 + self.count_logs('without', mote_id, "Received a DAO"))

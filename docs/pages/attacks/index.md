@@ -1,6 +1,6 @@
 # Attacks
 
-The framework comes with eight attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
+The framework comes with nine attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
 
 **Attack** | **Building block** | **Target** | **Main effect**
 --- | --- | --- | ---
@@ -12,6 +12,7 @@ The framework comes with eight attacks. Each one relies on [building blocks](../
 [DIO suppression](dio-suppression.md) | `dio-suppression` | topology | the motes behind the neighbors of the malicious one cannot join the network
 [Fake routes](fake-routes.md) | `fake-routes` | resources and traffic | some motes do not receive the messages from the root anymore
 [Inconsistency](inconsistency.md) | `decreased-rank` and `inconsistency` | traffic | the messages that go through the malicious mote are dropped by the next one
+[DAO flood](dao-flood.md) | `dao-flood` | resources | the whole path to the root receives and sends much more messages
 
 For running one of them:
 

@@ -9,6 +9,7 @@ Available Building Blocks :
  - dio-suppression
  - fake-routes
  - inconsistency
+ - dao-flood
 
 Available Root mote types :
  - dummy [default]
