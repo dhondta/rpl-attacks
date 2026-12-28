@@ -18,6 +18,12 @@
 /* Room for one downward route per mote at the root (the default of the MSP430 platforms is 8) */
 #define NETSTACK_MAX_ROUTE_ENTRIES {{ max_routes }}
 
+/* A mote can only have routes through (this number - 3) direct children. The default of the z1 is 8, which is not enough
+   when many motes are next to the root ; it is lower than 16 if the RAM is needed for the routes */
+#if CONTIKI_TARGET_Z1
+#define NBR_TABLE_CONF_MAX_NEIGHBORS {{ max_neighbors }}
+#endif
+
 {% if energest %}/* CPU and low-power time, printed by energest-log.c ("energest" parameter of the simulation) */
 #define ENERGEST_CONF_ON 1
 #define BUILD_WITH_SIMPLE_ENERGEST 1

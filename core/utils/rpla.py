@@ -18,6 +18,7 @@ from core.utils.tasks import FrameworkError
 __all__ = [
     'apply_replacements',
     'check_structure',
+    'get_max_neighbors',
     'get_motes_from_simulation',
     'set_motes_to_simulation',
     'get_available_platforms',
@@ -344,6 +345,21 @@ def render_campaign(exp_file):
     rename(join(path, 'experiments.json'), exp_file)
 
 
+def get_max_neighbors(max_routes, energest=False):
+    """
+    This function computes the size of the neighbor table of the z1. A mote can only have routes through as many direct
+     children as this size minus 3. The more routes, the less RAM remains for the neighbors.
+
+    :param max_routes: size of the routing table
+    :param energest: whether the motes measure their CPU time
+    :return: number of neighbors, from 8 (default of Contiki-NG for the z1) to 16 (default for the other platforms)
+    """
+    # RAM for both tables with the 'echo' motes, while keeping 800 bytes for the stack (about 750 are used)
+    available = 1666 - (80 if energest else 0)
+    # a route takes 38 bytes and a neighbor 51
+    return min(max((available - 38 * max_routes) // 51, 8), 16)
+
+
 def render_templates(path, only_malicious=False, **params):
     """
     This function is aimed to adapt and render the base templates dictionary with provided parameters.
@@ -357,10 +373,12 @@ def render_templates(path, only_malicious=False, **params):
     env = Environment(loader=FileSystemLoader(join(path, 'templates')))
     # fill in the different templates with input parameters
     constants, replacements = get_constants_and_replacements(params["blocks"])
+    max_routes = params["n"] + params.get("n_malicious", 1) + 1
     templates["motes/project-conf.h"].update({
         "constants": "\n".join(["#undef {0}\n#define {0} {1}".format(*c) for c in constants.items()]),
         "rpl_log_level": ["LOG_LEVEL_NONE", "LOG_LEVEL_INFO"][params["debug"]],
-        "max_routes": params["n"] + params.get("n_malicious", 1) + 1,
+        "max_routes": max_routes,
+        "max_neighbors": get_max_neighbors(max_routes, params.get("energest", False)),
         "energest": params.get("energest", False),
     })
     templates["motes/Makefile"]["energest"] = params.get("energest", False)
