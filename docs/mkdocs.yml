@@ -20,6 +20,7 @@ nav:
     - Selective Forwarding: attacks/selective-forwarding.md
     - DIO Suppression: attacks/dio-suppression.md
     - Fake Routes: attacks/fake-routes.md
+    - Inconsistency: attacks/inconsistency.md
   - Commands: commands.md
   - Campaigns: campaigns.md
   - Building Blocks: building-blocks.md

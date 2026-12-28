@@ -202,3 +202,22 @@ class TestHFakeRoutes(AttackTestCase):
         """ > Has the root no room for more routes ? """
         self.assertEqual(self.count_logs('without', 0, "No space for more route entries"), 0)
         self.assertGreater(self.count_logs('with', 0, "No space for more route entries"), 0)
+
+
+class TestIInconsistency(AttackTestCase):
+    """ 18. DODAG inconsistency attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-inconsistency', ['decreased-rank', 'inconsistency'], 90)
+
+    def test1_messages_are_lost(self):
+        """ > Are the messages lost if they go through the malicious mote, and only these ? """
+        self.assertGreater(self.delivery_ratio('without', VICTIM), .5)
+        self.assertGreater(self.delivery_ratio('with', RELAY), .5)
+        self.assertLess(self.delivery_ratio('with', VICTIM), .5)
+
+    def test2_root_drops_the_messages(self):
+        """ > Are the messages forwarded by the malicious mote, then dropped by the root ? """
+        self.assertEqual(self.count_logs('without', 0, "Rank error signaled"), 0)
+        self.assertGreater(self.count_logs('with', 0, "Rank error signaled"), 0)

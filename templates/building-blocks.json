@@ -48,5 +48,8 @@ Building blocks consist of either RPL Classic configuration constants or single-
   },
   "fake-routes": {
     "rpl-timers.c": ["/* Handle DIS. */", "if(dag != NULL && dag->preferred_parent != NULL) { uip_ipaddr_t target; uip_ipaddr_copy(&target, &dag->dag_id); target.u16[7] = random_rand(); dao_output_target(dag->preferred_parent, &target, RPL_DEFAULT_LIFETIME); }"]
+  },
+  "inconsistency": {
+    "rpl-ext-header.c": ["LOG_DBG(\"RPL option going up\\n\");", "rpl_opt->flags |= RPL_HDR_OPT_DOWN | RPL_HDR_OPT_RANK_ERR;"]
   }
 }

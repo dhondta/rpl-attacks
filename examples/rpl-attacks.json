@@ -8,6 +8,7 @@ Available Building Blocks :
  - selective-forwarding
  - dio-suppression
  - fake-routes
+ - inconsistency
 
 Available Root mote types :
  - dummy [default]
