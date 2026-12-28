@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1170 600" font-family="Lato, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="17" text-anchor="middle">
+  <title>Taxonomy of the attacks against RPL, with those covered by the framework</title>
+  <!-- Extended from "A Taxonomy of Attacks in RPL-based Internet of Things" (A. Mayzaud, R. Badonnel, I. Chrisment).
+       For covering an attack: use the class "covered" and add its building block. -->
+  <style>
+    .line { fill: none; stroke: #7a8494; stroke-width: 1.5 }
+    .covered { fill: #e3eefc; stroke: #1f5fbf; stroke-width: 2 }
+    .missing { fill: #f4f5f7; stroke: #c3c9d2 }
+    .name { fill: #14233b; font-weight: 600 }
+    .grey { fill: #5b6472 }
+    .block { fill: #1f4f9c; font-family: 'DejaVu Sans Mono', Menlo, Consolas, monospace; font-size: 14px }
+    .title { fill: #ffffff; font-size: 20px; font-weight: 700 }
+    .group { font-size: 18px; font-weight: 700 }
+  </style>
+  <rect width="1170" height="600" rx="8" fill="#ffffff"/>
+  <path class="line" d="M585 56V72M197 88V72H973V88M585 72V88"/>
+  <rect x="500" y="20" width="170" height="36" rx="6" fill="#2b3a55"/>
+  <text x="585" y="44" class="title">RPL attacks</text>
+  <!-- Resources -->
+  <path class="line" d="M197 124V140M100 156V140H294V156"/>
+  <rect x="122" y="88" width="150" height="36" rx="6" fill="#b3423a"/>
+  <text x="197" y="112" class="title">Resources</text>
+  <rect x="8" y="156" width="184" height="32" rx="6" fill="#f8e3e1" stroke="#b3423a"/>
+  <text x="100" y="177" class="group" fill="#b3423a">Direct attacks</text>
+  <rect x="8" y="200" width="184" height="52" rx="5" class="covered"/>
+  <text x="100" y="222" class="name">Flooding</text>
+  <text x="100" y="242" class="block">hello-flood</text>
+  <rect x="8" y="260" width="184" height="52" rx="5" class="covered"/>
+  <text x="100" y="282" class="name" style="font-size: 15.5px">Routing table overload</text>
+  <text x="100" y="302" class="block">fake-routes</text>
+  <rect x="8" y="320" width="184" height="52" rx="5" class="covered"/>
+  <text x="100" y="342" class="name">DAO flood</text>
+  <text x="100" y="362" class="block">dao-flood</text>
+  <rect x="202" y="156" width="184" height="32" rx="6" fill="#f8e3e1" stroke="#b3423a"/>
+  <text x="294" y="177" class="group" fill="#b3423a">Indirect attacks</text>
+  <rect x="202" y="200" width="184" height="52" rx="5" class="covered"/>
+  <text x="294" y="222" class="name">Version number</text>
+  <text x="294" y="242" class="block">increased-version</text>
+  <rect x="202" y="260" width="184" height="52" rx="5" class="covered"/>
+  <text x="294" y="282" class="name">DAG inconsistency</text>
+  <text x="294" y="302" class="block">inconsistency</text>
+  <rect x="202" y="320" width="184" height="52" rx="5" class="covered"/>
+  <text x="294" y="342" class="name">DAO induction</text>
+  <text x="294" y="362" class="block">dao-induction</text>
+  <rect x="202" y="380" width="184" height="52" rx="5" class="covered"/>
+  <text x="294" y="402" class="name">Local repair</text>
+  <text x="294" y="422" class="block">local-repair</text>
+  <rect x="202" y="440" width="184" height="52" rx="5" class="missing"/>
+  <text x="294" y="472" class="grey">Increased rank</text>
+  <!-- Topology -->
+  <path class="line" d="M585 124V140M488 156V140H682V156"/>
+  <rect x="510" y="88" width="150" height="36" rx="6" fill="#b8600b"/>
+  <text x="585" y="112" class="title">Topology</text>
+  <rect x="396" y="156" width="184" height="32" rx="6" fill="#fdebd8" stroke="#b8600b"/>
+  <text x="488" y="177" class="group" fill="#b8600b">Sub-optimization</text>
+  <rect x="396" y="200" width="184" height="52" rx="5" class="covered"/>
+  <text x="488" y="222" class="name">Sinkhole</text>
+  <text x="488" y="242" class="block">decreased-rank</text>
+  <rect x="396" y="260" width="184" height="52" rx="5" class="covered"/>
+  <text x="488" y="282" class="name">Worst parent</text>
+  <text x="488" y="302" class="block">worst-parent</text>
+  <rect x="396" y="320" width="184" height="52" rx="5" class="missing"/>
+  <text x="488" y="342" class="grey">Routing table</text>
+  <text x="488" y="362" class="grey">falsification</text>
+  <rect x="396" y="380" width="184" height="52" rx="5" class="missing"/>
+  <text x="488" y="412" class="grey">Wormhole</text>
+  <rect x="396" y="440" width="184" height="52" rx="5" class="missing"/>
+  <text x="488" y="472" class="grey">Routing info replay</text>
+  <rect x="590" y="156" width="184" height="32" rx="6" fill="#fdebd8" stroke="#b8600b"/>
+  <text x="682" y="177" class="group" fill="#b8600b">Isolation</text>
+  <rect x="590" y="200" width="184" height="52" rx="5" class="covered"/>
+  <text x="682" y="222" class="name">Blackhole</text>
+  <text x="682" y="242" class="block">drop-messages</text>
+  <rect x="590" y="260" width="184" height="52" rx="5" class="covered"/>
+  <text x="682" y="282" class="name" style="font-size: 15.5px">Selective forwarding</text>
+  <text x="682" y="302" class="block">selective-forwarding</text>
+  <rect x="590" y="320" width="184" height="52" rx="5" class="covered"/>
+  <text x="682" y="342" class="name">DIO suppression</text>
+  <text x="682" y="362" class="block">dio-suppression</text>
+  <rect x="590" y="380" width="184" height="52" rx="5" class="covered"/>
+  <text x="682" y="402" class="name">DAO dropping</text>
+  <text x="682" y="422" class="block">drop-dao</text>
+  <rect x="590" y="440" width="184" height="52" rx="5" class="missing"/>
+  <text x="682" y="472" class="grey">DAO inconsistency</text>
+  <!-- Traffic -->
+  <path class="line" d="M973 124V140M876 156V140H1070V156"/>
+  <rect x="898" y="88" width="150" height="36" rx="6" fill="#4b7a1e"/>
+  <text x="973" y="112" class="title">Traffic</text>
+  <rect x="784" y="156" width="184" height="32" rx="6" fill="#e8f3da" stroke="#4b7a1e"/>
+  <text x="876" y="177" class="group" fill="#4b7a1e">Eavesdropping</text>
+  <rect x="784" y="200" width="184" height="52" rx="5" class="missing"/>
+  <text x="876" y="232" class="grey">Sniffing</text>
+  <rect x="784" y="260" width="184" height="52" rx="5" class="missing"/>
+  <text x="876" y="292" class="grey">Traffic analysis</text>
+  <rect x="978" y="156" width="184" height="32" rx="6" fill="#e8f3da" stroke="#4b7a1e"/>
+  <text x="1070" y="177" class="group" fill="#4b7a1e">Misappropriation</text>
+  <rect x="978" y="200" width="184" height="52" rx="5" class="covered"/>
+  <text x="1070" y="222" class="name">Decreased rank</text>
+  <text x="1070" y="242" class="block">decreased-rank</text>
+  <rect x="978" y="260" width="184" height="52" rx="5" class="missing"/>
+  <text x="1070" y="292" class="grey">Identity attack</text>
+  <!-- Legend -->
+  <rect x="340" y="544" width="30" height="18" rx="4" class="covered"/>
+  <text x="380" y="558" class="grey" text-anchor="start">covered, with its building block</text>
+  <rect x="690" y="544" width="30" height="18" rx="4" class="missing"/>
+  <text x="730" y="558" class="grey" text-anchor="start">not covered</text>
+</svg>

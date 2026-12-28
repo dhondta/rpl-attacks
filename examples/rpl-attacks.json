@@ -65,18 +65,169 @@ Available Malicious mote types :
       "building-blocks": ["increased-version"]
     }
   },
+  "decreased-rank-attack": {
+    "simulation": {
+      "title": "Decreased Rank Attack",
+      "goal": "Demonstrate that a node can attract the traffic of others by advertising a better rank.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root, while it still forwards the messages to its real parent.",
+      "comment-1": "On the right side, one can observe which nodes chose the malicious node (in red) as their parent, if any. This depends on the topology: nodes in the range of the root have no reason to change.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root still receives the messages: this attack does little damage on its own, but it is the first step of others, such as the blackhole.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank"]
+    }
+  },
   "blackhole-attack": {
     "simulation": {
       "title": "Blackhole Attack",
       "goal": "Demonstrate that this attack isolates a part of the WSN by attracting its traffic, then dropping it.",
       "notes": "With its modified RPL library, the malicious node advertises the same rank as the root, causing the DAG to be modified. It then drops the messages that it should forward, while it still sends its own ones for staying in the DODAG.",
       "comment-1": "On the left, one can see a typical construction of DODAG (at a time when this is maybe not stable yet and with potentially non-optimal links). On the right side, one can observe which nodes chose the malicious node as their parent, if any. This depends on the topology: nodes in the range of the root have no reason to change.",
-      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion. The delivery ratio does: the root does not receive the messages of the nodes that are behind the malicious one anymore.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root does not receive the messages of the nodes that are behind the malicious one anymore.",
       "root": "echo",
       "sensor": "echo"
     },
     "malicious": {
       "building-blocks": ["decreased-rank", "drop-messages"]
+    }
+  },
+  "selective-forwarding-attack": {
+    "simulation": {
+      "title": "Selective Forwarding Attack",
+      "goal": "Demonstrate that a node can lose a part of the traffic while being harder to detect than a blackhole.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root for attracting other nodes. It then drops about half of the messages that it should forward.",
+      "comment-1": "On the right side, one can observe which nodes chose the malicious node (in red) as their parent, if any. This depends on the topology: nodes in the range of the root have no reason to change.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root only receives a part of the messages of the nodes that are behind the malicious one, if any. This can be mistaken for links of bad quality.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank", "selective-forwarding"]
+    }
+  },
+  "dio-suppression-attack": {
+    "simulation": {
+      "title": "DIO Suppression Attack",
+      "goal": "Demonstrate that this attack can prevent nodes from joining the DODAG.",
+      "notes": "With its modified RPL library, the malicious node sends 8 DIO messages per second. Its neighbors thus consider their own DIO messages as redundant and do not send them.",
+      "comment-1": "The nodes that can only join the DODAG through a neighbor of the malicious node (in red) may stay without any parent. The nodes in the range of the malicious one can still join through it.",
+      "comment-2": "The neighbors of the malicious node spend more time receiving, because of its DIO messages.",
+      "comment-3": "A node that did not join the DODAG does not send any message, hence it has no delivery ratio.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["dio-suppression"]
+    }
+  },
+  "fake-routes-attack": {
+    "simulation": {
+      "title": "Fake Routes Attack",
+      "goal": "Demonstrate that the routing tables can be filled with routes that do not exist.",
+      "notes": "With its modified RPL library, the malicious node advertises the route to a random address every second. These routes are stored by all the nodes on its path to the root.",
+      "comment-1": "The DODAG itself is not affected, as only the routes from the root to the nodes are.",
+      "comment-2": "The nodes on the path between the malicious one and the root send and receive more messages, as they forward the fake routes.",
+      "comment-3": "The root still receives the messages of the nodes, but some of them may not receive its replies: there is no room left for their route.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["fake-routes"]
+    }
+  },
+  "inconsistency-attack": {
+    "simulation": {
+      "title": "DODAG Inconsistency Attack",
+      "goal": "Demonstrate that a node can have the messages dropped by a legitimate one.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root for attracting other nodes. It then marks the messages that it forwards as errors, so that the next node drops them.",
+      "comment-1": "On the right side, one can observe which nodes chose the malicious node (in red) as their parent, if any. This depends on the topology: nodes in the range of the root have no reason to change.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root does not receive the messages of the nodes that are behind the malicious one anymore, like with the blackhole. However, the malicious node does forward them: a legitimate node drops them.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank", "inconsistency"]
+    }
+  },
+  "dao-flood-attack": {
+    "simulation": {
+      "title": "DAO Flood Attack",
+      "goal": "Demonstrate that a single node can exhaust the energy of all the nodes on its path to the root.",
+      "notes": "With its modified RPL library, the malicious node sends 5 DAO messages per second, that each node up to the root forwards.",
+      "comment-1": "The DODAG shows the path between the malicious node (in red) and the root. If they are direct neighbors, no other node has to forward the messages.",
+      "comment-2": "The nodes on the path to the root send and receive many more messages. The other nodes in their range also spend more time receiving, as they hear these messages.",
+      "comment-3": "The messages usually still arrive: this attack is aimed to cause energy exhaustion.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["dao-flood"]
+    }
+  },
+  "dao-induction-attack": {
+    "simulation": {
+      "title": "DAO Induction Attack",
+      "goal": "Demonstrate that a node can make others send messages again and again while sending few itself.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root for attracting other nodes. It then increases a counter (DTSN) in each of its DIO messages, which asks its children to send their DAO messages again.",
+      "comment-1": "On the right side, one can observe which nodes chose the malicious node (in red) as their parent, if any. This depends on the topology: nodes in the range of the root have no reason to change. Only these nodes and those on their path to the root are affected.",
+      "comment-2": "The nodes behind the malicious one, if any, send more messages, that the nodes up to the root forward. The effect is lower than with a DAO flood, but harder to notice.",
+      "comment-3": "The messages usually still arrive: this attack is aimed to cause energy exhaustion.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank", "dao-induction"]
+    }
+  },
+  "dao-dropping-attack": {
+    "simulation": {
+      "title": "DAO Dropping Attack",
+      "goal": "Demonstrate that this attack prevents a part of the WSN from receiving the messages of the root.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root for attracting other nodes. It then does not forward their DAO messages, hence the root has no route to them.",
+      "comment-1": "The DODAG looks normal, except that some nodes may have chosen the malicious one (in red) as their parent. Only the nodes that are behind it are affected.",
+      "comment-2": "The power consumption does not tell anything relevant as this attack is not aimed to cause energy exhaustion.",
+      "comment-3": "The root still receives the messages of all the nodes, unlike with the blackhole. The delivery ratio of the replies shows the attack: the nodes that are behind the malicious one, if any, do not receive them.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank", "drop-dao"]
+    }
+  },
+  "local-repair-attack": {
+    "simulation": {
+      "title": "Local Repair Attack",
+      "goal": "Demonstrate that repeated local repairs disturb the nodes that are behind the malicious one.",
+      "notes": "With its modified RPL library, the malicious node advertises the same rank as the root for attracting other nodes. It then repairs its routes every 10 seconds, so that its children must send their DAO messages again each time.",
+      "comment-1": "The nodes that chose the malicious one (in red) as their parent, if any, are the most affected. After a repair, the malicious node may also choose one of them as its own parent, which creates a loop.",
+      "comment-2": "The nodes around the malicious one and on its path to the root spend more time receiving, because of the additional DIO and DAO messages.",
+      "comment-3": "If loops appear, some messages are lost. This is more likely in a network with more hops and varies a lot from one simulation to another.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["decreased-rank", "local-repair"]
+    }
+  },
+  "worst-parent-attack": {
+    "simulation": {
+      "title": "Worst Parent Attack",
+      "goal": "Demonstrate that a node can lengthen the routes by choosing its worst parent.",
+      "notes": "With its modified RPL library, the malicious node chooses the possible parent with the highest cost up to the root instead of the lowest one. The messages that go through it make a detour.",
+      "comment-1": "The malicious node (in red) is often further from the root in the DODAG than its position allows. As its rank becomes worse, the other nodes avoid it if they can.",
+      "comment-2": "The nodes can send more messages because of the changes of parents.",
+      "comment-3": "The effect is limited in a small network: the latency can increase for the nodes that are behind the malicious one. It is clearer in a network with more hops.",
+      "root": "echo",
+      "sensor": "echo"
+    },
+    "malicious": {
+      "building-blocks": ["worst-parent"]
     }
   }
 }

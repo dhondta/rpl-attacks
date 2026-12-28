@@ -88,7 +88,7 @@ In this case, the simulations are processed one after the other. For processing 
 
 ## Demonstration
 
-This makes and runs three attacks: hello flood, version number and blackhole. In the console:
+This makes and runs the thirteen [attacks](attacks/index.md), on the same random network. In the console:
 
 ```shell-session
 user@host:rpl-attacks>> demo
@@ -100,3 +100,5 @@ Or from the command line:
 rpl-attacks$ make run CMD=demo         # with Docker
 rpl-attacks$ python3 main.py demo      # without Docker
 ```
+
+It takes about 15 minutes. Some attacks only have an effect if other motes choose the malicious one as their parent, which depends on the random network. If nothing changes, run the demonstration again: it removes the previous results and generates another network.

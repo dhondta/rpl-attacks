@@ -96,7 +96,7 @@ DODAG | Impact on the application
 :---:|:---:
 ![DODAG with three malicious motes](docs/pages/img/demo-multiple-dodag.png) | ![Delivery ratio and latency with three malicious motes](docs/pages/img/demo-multiple-application.png)
 
-The first three attacks are in the demonstration campaign. In the console:
+The demonstration campaign runs the [thirteen attacks](https://rpl-attacks.readthedocs.io/en/latest/attacks/index.html) of the framework. In the console:
 
 ```
 user@host:rpl-attacks>> demo
