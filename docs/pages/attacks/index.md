@@ -1,6 +1,6 @@
 # Attacks
 
-The framework comes with five attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
+The framework comes with ten attacks. Each one relies on [building blocks](../building-blocks.md), that is, small modifications of RPL Classic for the malicious motes.
 
 **Attack** | **Building block** | **Target** | **Main effect**
 --- | --- | --- | ---
@@ -9,6 +9,11 @@ The framework comes with five attacks. Each one relies on [building blocks](../b
 [Decreased rank](decreased-rank.md) | `decreased-rank` | topology and traffic | the traffic goes through the malicious mote
 [Blackhole](blackhole.md) | `decreased-rank` and `drop-messages` | traffic | the messages that go through the malicious mote are lost
 [Selective forwarding](selective-forwarding.md) | `decreased-rank` and `selective-forwarding` | traffic | a part of these messages is lost
+[DIO suppression](dio-suppression.md) | `dio-suppression` | topology | the motes behind the neighbors of the malicious one cannot join the network
+[Fake routes](fake-routes.md) | `fake-routes` | resources and traffic | some motes do not receive the messages from the root anymore
+[Inconsistency](inconsistency.md) | `decreased-rank` and `inconsistency` | traffic | the messages that go through the malicious mote are dropped by the next one
+[DAO flood](dao-flood.md) | `dao-flood` | resources | the whole path to the root receives and sends much more messages
+[DAO induction](dao-induction.md) | `decreased-rank` and `dao-induction` | resources | the children of the malicious mote keep advertising their routes
 
 For running one of them:
 

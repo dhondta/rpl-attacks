@@ -41,6 +41,16 @@ class AttackTestCase(unittest.TestCase):
         self.assertGreater(len(messages), 0)
         return sum(received is not None for _, received in messages) / len(messages)
 
+    def replies_ratio(self, sim, mote_id):
+        replies = get_application_replies(join(self.path, sim + '-malicious'))[mote_id]
+        self.assertGreater(len(replies), 0)
+        return sum(received is not None for _, received in replies) / len(replies)
+
+    def count_logs(self, sim, mote_id, message):
+        """ Count the RPL messages logged by a mote that contain the given text """
+        with open(join(self.path, sim + '-malicious', 'data', 'rpl.log'), errors='replace') as f:
+            return sum('\tID:{}\t'.format(mote_id) in line and message in line for line in f)
+
 
 class TestCBlackhole(AttackTestCase):
     """ 12. Blackhole attack """
@@ -146,3 +156,101 @@ class TestFDenseNetwork(AttackTestCase):
             self.assertEqual(sizes, sorted(sizes, reverse=True))
             self.assertEqual((sizes[0], sizes[-1]), (16, 8))
         self.assertEqual(get_max_neighbors(22), 16)  # 20 sensors and 1 malicious mote
+
+
+class TestGDioSuppression(AttackTestCase):
+    """ 16. DIO suppression attack """
+
+    @classmethod
+    def setUpClass(cls):
+        # the victim is out of the range of the malicious mote ; it can only join the network through the relay
+        cls.simulate('test-dio-suppression', ['dio-suppression'], 60, motes=[
+            {'id': 0, 'type': 'root', 'x': 0, 'y': 0, 'z': 0},
+            {'id': RELAY, 'type': 'sensor', 'x': 40, 'y': 20, 'z': 0},
+            {'id': VICTIM, 'type': 'sensor', 'x': 80, 'y': 30, 'z': 0},
+            {'id': 3, 'type': 'malicious', 'x': 20, 'y': -20, 'z': 0},
+        ])
+
+    def test1_dios_are_suppressed(self):
+        """ > Does the neighbor of the malicious mote stop sending DIOs ? """
+        self.assertGreater(self.count_logs('without', RELAY, "Sending a multicast-DIO"), 2)
+        self.assertLessEqual(self.count_logs('with', RELAY, "Sending a multicast-DIO"), 2)
+
+    def test2_victim_does_not_join(self):
+        """ > Is the mote behind this neighbor kept out of the network ? """
+        self.assertGreater(self.delivery_ratio('without', VICTIM), .5)
+        self.assertGreater(self.delivery_ratio('with', RELAY), .5)
+        self.assertEqual(self.count_logs('with', VICTIM, "Joined DAG"), 0)
+        self.assertEqual(get_application_messages(join(self.path, 'with-malicious'))[VICTIM], [])
+
+
+class TestHFakeRoutes(AttackTestCase):
+    """ 17. Routing table overload """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-fake-routes', ['fake-routes'], 90)
+
+    def test1_replies_are_lost(self):
+        """ > Are the replies of the root lost, but not the messages that it receives ? """
+        self.assertGreater(self.replies_ratio('without', VICTIM), .5)
+        self.assertLess(self.replies_ratio('with', VICTIM), .5)
+        for mote_id in (RELAY, VICTIM):
+            self.assertGreater(self.delivery_ratio('with', mote_id), .5)
+
+    def test2_routing_table_is_full(self):
+        """ > Has the root no room for more routes ? """
+        self.assertEqual(self.count_logs('without', 0, "No space for more route entries"), 0)
+        self.assertGreater(self.count_logs('with', 0, "No space for more route entries"), 0)
+
+
+class TestIInconsistency(AttackTestCase):
+    """ 18. DODAG inconsistency attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-inconsistency', ['decreased-rank', 'inconsistency'], 90)
+
+    def test1_messages_are_lost(self):
+        """ > Are the messages lost if they go through the malicious mote, and only these ? """
+        self.assertGreater(self.delivery_ratio('without', VICTIM), .5)
+        self.assertGreater(self.delivery_ratio('with', RELAY), .5)
+        self.assertLess(self.delivery_ratio('with', VICTIM), .5)
+
+    def test2_root_drops_the_messages(self):
+        """ > Are the messages forwarded by the malicious mote, then dropped by the root ? """
+        self.assertEqual(self.count_logs('without', 0, "Rank error signaled"), 0)
+        self.assertGreater(self.count_logs('with', 0, "Rank error signaled"), 0)
+
+
+class TestJDaoFlood(AttackTestCase):
+    """ 19. DAO flood """
+
+    @classmethod
+    def setUpClass(cls):
+        # the malicious mote is at the end of a line, 3 hops away from the root
+        cls.simulate('test-dao-flood', ['dao-flood'], 60, motes=[
+            {'id': i, 'type': mote_type, 'x': 40 * i, 'y': 0, 'z': 0}
+            for i, mote_type in enumerate(['root', 'sensor', 'sensor', 'malicious'])
+        ])
+
+    def test1_daos_are_forwarded_up_to_the_root(self):
+        """ > Do all the motes on the path to the root receive the DAOs ? """
+        for mote_id in (0, 1, 2):
+            self.assertGreater(self.count_logs('with', mote_id, "Received a DAO"),
+                               50 + self.count_logs('without', mote_id, "Received a DAO"))
+
+
+class TestKDaoInduction(AttackTestCase):
+    """ 20. DAO induction attack """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.simulate('test-dao-induction', ['decreased-rank', 'dao-induction'], 120)
+
+    def test1_victim_sends_more_daos(self):
+        """ > Does the child of the malicious mote keep sending DAOs, and only this one ? """
+        self.assertGreater(self.count_logs('with', VICTIM, "Sending a DAO"),
+                           2 * self.count_logs('without', VICTIM, "Sending a DAO"))
+        self.assertLess(self.count_logs('with', RELAY, "Sending a DAO"),
+                        self.count_logs('with', VICTIM, "Sending a DAO"))

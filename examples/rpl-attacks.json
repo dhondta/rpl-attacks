@@ -6,6 +6,11 @@ Available Building Blocks :
  - decreased-rank
  - drop-messages
  - selective-forwarding
+ - dio-suppression
+ - fake-routes
+ - inconsistency
+ - dao-flood
+ - dao-induction
 
 Available Root mote types :
  - dummy [default]

@@ -36,7 +36,7 @@ class Test8Arguments(unittest.TestCase):
         """ > Are commands, options and values completed ? """
         completer = CommandCompleter(FrameworkConsole().commands)
         for text, expected in [('sta', 'status'), ('list camp', 'campaigns'), ('make sim dur', 'duration='),
-                               ('make sim target=s', 'sky'), ('make sim blocks=hello-flood,inc', 'increased-version')]:
+                               ('make sim target=s', 'sky'), ('make sim blocks=hello-flood,incr', 'increased-version')]:
             self.assertEqual([c.text for c in completer.get_completions(Document(text), None)], [expected])
 
     def test4_experiments_folder_is_protected(self):
